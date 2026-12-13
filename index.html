@@ -3,43 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>小心滑鱼！SLIP &amp; SHIP — 企鹅合作搬鱼派对</title>
+  <title>小心滑鱼！SLIP &amp; SHIP — 3D 企鹅合作搬鱼派对</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2325a7de'/%3E%3Cellipse cx='30' cy='34' rx='18' ry='11' fill='%23ff6b45' stroke='%23183654' stroke-width='3'/%3E%3Cpolygon points='46,34 57,24 55,44' fill='%23ffbe42' stroke='%23183654' stroke-width='3'/%3E%3Ccircle cx='21' cy='31' r='3.5' fill='%23ffffff'/%3E%3Ccircle cx='20' cy='31' r='1.8' fill='%23183654'/%3E%3C/svg%3E" />
-  <meta name="description" content="高还原度企鹅多人合作搬鱼派对游戏：在漂移浮冰、木桥、海豹与极光横风间，与队友合抬金鱼王、精准抛鱼装船！" />
+  <meta name="description" content="真 3D 软胶手办画风企鹅多人合作搬鱼派对游戏：圆角浮冰、动态焦散海浪、实时软阴影、双人合抬金鱼王与极光横风挑战！" />
   <style>
     :root {
-      --ice-sky: #bfe9ff;
-      --sea-top: #46c0eb;
-      --sea-deep: #1580b6;
       --ink: #17304d;
     }
-
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      background: #1a8ec4;
+      background: #1b8ec6;
       font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
       color: var(--ink);
     }
-
     #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
-    #gameCanvas { display: block; width: 100%; height: 100%; cursor: default; touch-action: none; }
+    #glCanvas, #uiCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    }
+    #glCanvas { z-index: 1; }
+    #uiCanvas { z-index: 2; pointer-events: none; }
+    #inputCatcher { position: absolute; inset: 0; z-index: 3; touch-action: none; }
 
     .btn-pill {
       display: inline-flex; align-items: center; justify-content: center; gap: 10px;
       border: 3px solid #183654; border-radius: 18px;
       font-weight: 800; letter-spacing: 0.5px; cursor: pointer;
       transition: transform 0.12s cubic-bezier(.22,1,.36,1), box-shadow 0.12s ease, filter 0.12s ease;
-      box-shadow: 0 5px 0 #183654, 0 8px 18px rgba(13, 56, 94, 0.25);
-      font-family: inherit;
+      box-shadow: 0 5px 0 #183654, 0 10px 22px rgba(13, 56, 94, 0.28);
+      font-family: inherit; white-space: nowrap;
     }
-    .btn-pill:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #183654, 0 12px 22px rgba(13, 56, 94, 0.3); filter: brightness(1.03); }
+    .btn-pill:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #183654, 0 14px 26px rgba(13, 56, 94, 0.32); filter: brightness(1.03); }
     .btn-pill:active { transform: translateY(3px); box-shadow: 0 2px 0 #183654, 0 4px 10px rgba(13, 56, 94, 0.22); }
-
-    .btn-yellow { background: linear-gradient(180deg, #ffe066 0%, #ffb81c 100%); color: #183654; }
+    .btn-yellow { background: linear-gradient(180deg, #ffe26a 0%, #ffb71a 100%); color: #183654; }
     .btn-white  { background: linear-gradient(180deg, #ffffff 0%, #eaf6ff 100%); color: #183654; }
-    .btn-cyan   { background: linear-gradient(180deg, #64e7ff 0%, #25b8e8 100%); color: #103252; }
+    .btn-cyan   { background: linear-gradient(180deg, #6ae9ff 0%, #24b6e8 100%); color: #103252; }
 
     .icon-btn {
       width: 44px; height: 44px; border-radius: 50%;
@@ -50,7 +48,7 @@
     .icon-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #183654; }
     .icon-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #183654; }
 
-    .overlay-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; }
+    .overlay-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; z-index: 15; }
     .overlay-layer.hidden { display: none !important; }
 
     .top-right-tools {
@@ -58,15 +56,15 @@
       display: flex; align-items: center; gap: 10px; z-index: 40; pointer-events: auto;
     }
 
-    /* ============ 标题界面 ============ */
+    /* 标题界面 */
     #titleScreen { justify-content: space-between; padding: 28px 44px 24px; }
     .title-main { display: flex; flex-direction: column; align-items: flex-start; margin-top: 6vh; max-width: 460px; pointer-events: auto; }
     .logo-wrap { position: relative; margin-bottom: 24px; }
     .logo-title {
-      margin: 0; font-size: clamp(44px, 6.2vw, 74px); line-height: 1.04; font-weight: 900;
+      margin: 0; font-size: clamp(44px, 6.2vw, 76px); line-height: 1.04; font-weight: 900;
       color: #ffffff; letter-spacing: 2px;
       -webkit-text-stroke: 3.5px #15395b; paint-order: stroke fill;
-      text-shadow: 0 7px 0 #15395b, 0 12px 24px rgba(11, 56, 97, 0.35);
+      text-shadow: 0 7px 0 #15395b, 0 14px 28px rgba(11, 56, 97, 0.36);
       transform: rotate(-2.5deg);
     }
     .logo-sub {
@@ -76,13 +74,10 @@
       border: 2.5px solid #ffffff; box-shadow: 0 4px 0 rgba(14, 43, 72, 0.4);
       transform: rotate(-1.5deg);
     }
-    .title-menu { display: flex; flex-direction: column; gap: 14px; width: min(326px, 84vw); }
-    .title-menu .btn-pill {
-      width: 100%; height: 58px; font-size: 19px; justify-content: flex-start;
-      padding: 0 22px; white-space: nowrap;
-    }
+    .title-menu { display: flex; flex-direction: column; gap: 14px; width: min(328px, 84vw); }
+    .title-menu .btn-pill { width: 100%; height: 58px; font-size: 19px; justify-content: flex-start; padding: 0 22px; }
     .title-menu .btn-icon { width: 28px; height: 28px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 21px; }
-    .title-menu .btn-sub { margin-left: auto; font-size: 12px; font-weight: 700; opacity: 0.72; white-space: nowrap; }
+    .title-menu .btn-sub { margin-left: auto; font-size: 12px; font-weight: 700; opacity: 0.72; }
 
     .title-footer { display: flex; align-items: center; justify-content: space-between; width: 100%; pointer-events: auto; }
     .mini-chip {
@@ -94,7 +89,7 @@
     .mini-chip:hover { transform: translateY(-2px); }
     .color-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #183654; display: inline-block; }
 
-    /* ============ 码头集合大厅 ============ */
+    /* 码头大厅 */
     #lobbyScreen { justify-content: space-between; padding: 18px 28px 22px; }
     .lobby-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: auto; padding-right: 112px; }
     .room-badge {
@@ -109,17 +104,22 @@
     .lobby-center-header { text-align: center; margin-top: 2px; }
     .lobby-center-header h2 {
       margin: 0; display: inline-block; padding: 6px 24px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.92); border: 3px solid #183654;
+      background: rgba(255, 255, 255, 0.94); border: 3px solid #183654;
       font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 #183654;
     }
-    .lobby-tip { margin-top: 8px; font-size: 13px; font-weight: 700; color: #123a5e; text-shadow: 0 1px 0 rgba(255,255,255,0.85); }
+    .lobby-tip {
+      margin: 7px auto 0; display: table; padding: 4px 14px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.90); border: 2px solid #183654;
+      font-size: 12.5px; font-weight: 800; color: #123a5e;
+      box-shadow: 0 3px 0 rgba(24, 54, 84, 0.25);
+    }
 
     .lobby-slots-overlay {
       position: relative; display: grid; grid-template-columns: repeat(4, minmax(120px, 210px));
       justify-content: center; gap: 14px; margin-top: auto; margin-bottom: 14px; pointer-events: auto;
     }
     .slot-ctrl {
-      background: rgba(255, 255, 255, 0.92); border: 2.5px solid #183654; border-radius: 14px;
+      background: rgba(255, 255, 255, 0.94); border: 2.5px solid #183654; border-radius: 14px;
       padding: 8px 10px; text-align: center; box-shadow: 0 4px 0 #183654;
       display: flex; flex-direction: column; align-items: center; gap: 5px;
     }
@@ -148,7 +148,7 @@
     .map-tag { font-size: 11px; font-weight: 800; color: #0e7bb6; letter-spacing: 0.8px; }
     .map-name { font-size: 18px; font-weight: 900; color: #183654; }
 
-    /* ============ 局内 HUD ============ */
+    /* 局内 HUD */
     #hudScreen { justify-content: space-between; padding: 14px 18px 14px; }
     .hud-top { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; }
     .hud-left-group { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
@@ -231,7 +231,7 @@
     .dash-bar { width: 58px; height: 10px; border-radius: 999px; background: #d7e8f6; border: 2px solid #183654; overflow: hidden; }
     .dash-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #35d3ff, #1ca1e8); transition: width 0.06s linear; }
 
-    /* ============ 弹窗 ============ */
+    /* 弹窗 */
     .modal-backdrop {
       position: absolute; inset: 0; background: rgba(11, 35, 62, 0.56); backdrop-filter: blur(4px);
       display: none; align-items: center; justify-content: center; padding: 18px; z-index: 60; pointer-events: auto;
@@ -286,7 +286,9 @@
 </head>
 <body>
 <div id="app">
-  <canvas id="gameCanvas"></canvas>
+  <canvas id="glCanvas"></canvas>
+  <canvas id="uiCanvas"></canvas>
+  <div id="inputCatcher"></div>
 
   <div class="top-right-tools">
     <button id="btnAudio" class="icon-btn" title="开关音效" aria-label="开关音效">🔊</button>
@@ -299,7 +301,7 @@
     <div class="title-main">
       <div class="logo-wrap">
         <h1 class="logo-title">小心滑鱼！</h1>
-        <div class="logo-sub">SLIP &amp; SHIP</div>
+        <div class="logo-sub">SLIP &amp; SHIP · 3D</div>
       </div>
       <div class="title-menu">
         <button id="btnCreateRoom" class="btn-pill btn-yellow">
@@ -413,7 +415,7 @@
       <h3 class="modal-title"><span>📖 玩法说明</span><button class="icon-btn" data-close="modalGuide" style="width:36px;height:36px;font-size:15px;">✕</button></h3>
       <div class="guide-grid">
         <div class="guide-item"><strong>🧊 冰面滑行 &amp; 木桥刹车</strong>浮冰表面光滑带漂移惯性，木桥摩擦高方便急停！按 <span class="kbd">空格</span> 跨越海面缝隙，空手按 <span class="kbd">Shift</span> 肚皮冲刺滑行。</div>
-        <div class="guide-item"><strong>🐟 抱鱼与瞄准抛鱼</strong>靠近码头大鱼按 <span class="kbd">E</span> 举起。按住 <span class="kbd">鼠标左键</span>（或键盘 <span class="kbd">F</span>）出现抛物线，松手抛给队友或抛进顶部「装船」圆圈！右键取消。</div>
+        <div class="guide-item"><strong>🐟 抱鱼与瞄准抛鱼</strong>靠近码头大鱼按 <span class="kbd">E</span> 举起。按住 <span class="kbd">鼠标左键</span>（或键盘 <span class="kbd">F</span>）出现 3D 抛物线，松手抛给队友或抛进顶部「装船」圆圈！右键取消。</div>
         <div class="guide-item"><strong>👑 结伴合抬金鱼王</strong>带皇冠的金鱼王价值 <strong>+3 分</strong>，单人搬运较沉且怕风。靠近队友或按 <span class="kbd">Q</span> 呼喊“搭把手！”，双人合抬速度飙升且超抗横风！</div>
         <div class="guide-item"><strong>🦭 躲避海豹 &amp; 连运加时</strong>打滑海豹会把你弹飞并震落手里的鱼！连续装船触发<strong>连运加时 +3 秒</strong>。本地 2P 用 <span class="kbd">↑↓←→</span> 移动、<span class="kbd">Enter</span> 跳、<span class="kbd">K</span> 抱、<span class="kbd">L</span> 抛！</div>
       </div>
@@ -437,7 +439,7 @@
   <div id="modalJoin" class="modal-backdrop">
     <div class="modal-card" style="max-width:440px;">
       <h3 class="modal-title"><span>🤝 加入房间 / 本地双人同屏</span><button class="icon-btn" data-close="modalJoin" style="width:36px;height:36px;font-size:15px;">✕</button></h3>
-      <p style="font-size:13px;line-height:1.6;color:#41617e;margin:0 0 12px;">当前为免服务器离线单页预览版，支持<strong>「智能 AI 队友 4 企鹅合作」</strong>与<strong>「同键盘双人 2P 合作」</strong>！输入任意房号即可直达码头大厅，默认开启 2P（方向键 + K/L）+ 2 名 AI 满编协作。</p>
+      <p style="font-size:13px;line-height:1.6;color:#41617e;margin:0 0 12px;">当前为免服务器离线单页 3D 版，支持<strong>「智能 AI 队友 4 企鹅合作」</strong>与<strong>「同键盘双人 2P 合作」</strong>！输入任意房号即可直达码头大厅，默认开启 2P（方向键 + K/L）+ 2 名 AI 满编协作。</p>
       <input id="inputRoomCode" class="text-input" maxlength="6" placeholder="输入房间号（留空自动生成，如 LWQRZ）" style="text-transform:uppercase;letter-spacing:2px;" />
       <div class="modal-actions">
         <button class="btn-pill btn-white" data-close="modalJoin">取消</button>
@@ -484,7 +486,1712 @@
 (() => {
   'use strict';
 
-  /* 1. 音效引擎（WebAudio 合成） */
+  /* ============================================================================
+   * 1. 线性代数库（列主序 4x4 矩阵、法线逆转置 3x3 矩阵、射线求交）
+   * ============================================================================ */
+  function m4Id() {
+    const m = new Float32Array(16);
+    m[0] = m[5] = m[10] = m[15] = 1;
+    return m;
+  }
+  function m4Copy(out, a) { out.set(a); return out; }
+  function m4Mul(out, a, b) {
+    const a00=a[0],a01=a[1],a02=a[2],a03=a[3],a10=a[4],a11=a[5],a12=a[6],a13=a[7],
+          a20=a[8],a21=a[9],a22=a[10],a23=a[11],a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+    for (let i = 0; i < 4; i++) {
+      const b0=b[i*4], b1=b[i*4+1], b2=b[i*4+2], b3=b[i*4+3];
+      out[i*4]   = a00*b0 + a10*b1 + a20*b2 + a30*b3;
+      out[i*4+1] = a01*b0 + a11*b1 + a21*b2 + a31*b3;
+      out[i*4+2] = a02*b0 + a12*b1 + a22*b2 + a32*b3;
+      out[i*4+3] = a03*b0 + a13*b1 + a23*b2 + a33*b3;
+    }
+    return out;
+  }
+  function m4Perspective(fovRad, aspect, near, far) {
+    const f = 1 / Math.tan(fovRad * 0.5), nf = 1 / (near - far);
+    const m = new Float32Array(16);
+    m[0] = f / aspect; m[5] = f; m[10] = (far + near) * nf; m[11] = -1; m[14] = 2 * far * near * nf;
+    return m;
+  }
+  function m4Ortho(l, r, b, t, n, f) {
+    const m = new Float32Array(16);
+    m[0] = 2 / (r - l); m[5] = 2 / (t - b); m[10] = -2 / (f - n);
+    m[12] = -(r + l) / (r - l); m[13] = -(t + b) / (t - b); m[14] = -(f + n) / (f - n); m[15] = 1;
+    return m;
+  }
+  function m4LookAt(eye, target, up) {
+    let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+    let zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    let xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xy /= xl; xz /= xl;
+    const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    const m = new Float32Array(16);
+    m[0]=xx; m[1]=yx; m[2]=zx; m[3]=0;
+    m[4]=xy; m[5]=yy; m[6]=zy; m[7]=0;
+    m[8]=xz; m[9]=yz; m[10]=zz; m[11]=0;
+    m[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+    m[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+    m[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+    m[15]=1;
+    return m;
+  }
+  function m4Translate(m, x, y, z) {
+    m[12] += m[0]*x + m[4]*y + m[8]*z;
+    m[13] += m[1]*x + m[5]*y + m[9]*z;
+    m[14] += m[2]*x + m[6]*y + m[10]*z;
+    return m;
+  }
+  function m4Scale(m, x, y, z) {
+    m[0]*=x; m[1]*=x; m[2]*=x; m[3]*=x;
+    m[4]*=y; m[5]*=y; m[6]*=y; m[7]*=y;
+    m[8]*=z; m[9]*=z; m[10]*=z; m[11]*=z;
+    return m;
+  }
+  function m4RotateY(m, rad) {
+    const s = Math.sin(rad), c = Math.cos(rad);
+    const a0=m[0],a1=m[1],a2=m[2],a3=m[3], a8=m[8],a9=m[9],a10=m[10],a11=m[11];
+    m[0]=a0*c-a8*s; m[1]=a1*c-a9*s; m[2]=a2*c-a10*s; m[3]=a3*c-a11*s;
+    m[8]=a0*s+a8*c; m[9]=a1*s+a9*c; m[10]=a2*s+a10*c; m[11]=a3*s+a11*c;
+    return m;
+  }
+  function m4RotateX(m, rad) {
+    const s = Math.sin(rad), c = Math.cos(rad);
+    const a4=m[4],a5=m[5],a6=m[6],a7=m[7], a8=m[8],a9=m[9],a10=m[10],a11=m[11];
+    m[4]=a4*c+a8*s; m[5]=a5*c+a9*s; m[6]=a6*c+a10*s; m[7]=a7*c+a11*s;
+    m[8]=a8*c-a4*s; m[9]=a9*c-a5*s; m[10]=a10*c-a6*s; m[11]=a11*c-a7*s;
+    return m;
+  }
+  function m4RotateZ(m, rad) {
+    const s = Math.sin(rad), c = Math.cos(rad);
+    const a0=m[0],a1=m[1],a2=m[2],a3=m[3], a4=m[4],a5=m[5],a6=m[6],a7=m[7];
+    m[0]=a0*c+a4*s; m[1]=a1*c+a5*s; m[2]=a2*c+a6*s; m[3]=a3*c+a7*s;
+    m[4]=a4*c-a0*s; m[5]=a5*c-a1*s; m[6]=a6*c-a2*s; m[7]=a7*c-a3*s;
+    return m;
+  }
+  // 精确计算 3x3 法线逆转置矩阵（彻底防止非均匀缩放下高光畸变）
+  function m3NormalFromM4(out, m) {
+    const a00=m[0], a01=m[1], a02=m[2];
+    const a10=m[4], a11=m[5], a12=m[6];
+    const a20=m[8], a21=m[9], a22=m[10];
+    const b01 = a22*a11 - a12*a21;
+    const b11 = -a22*a10 + a12*a20;
+    const b21 = a21*a10 - a11*a20;
+    let det = a00*b01 + a01*b11 + a02*b21;
+    if (Math.abs(det) < 1e-8) { out[0]=out[4]=out[8]=1; out[1]=out[2]=out[3]=out[5]=out[6]=out[7]=0; return out; }
+    det = 1 / det;
+    out[0] = b01 * det;
+    out[1] = b11 * det;
+    out[2] = b21 * det;
+    out[3] = (-a22*a01 + a02*a21) * det;
+    out[4] = (a22*a00 - a02*a20) * det;
+    out[5] = (-a21*a00 + a01*a20) * det;
+    out[6] = (a12*a01 - a02*a11) * det;
+    out[7] = (-a12*a00 + a02*a10) * det;
+    out[8] = (a11*a00 - a01*a10) * det;
+    return out;
+  }
+  function hexToRgb(hex) {
+    const n = parseInt(hex.replace('#', ''), 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+
+  /* ============================================================================
+   * 2. 高精度 3D 几何体生成器（全部平滑法线，拒绝低模锯齿！）
+   * ============================================================================ */
+  function buildIndexedMesh(gl, pos, norm, idx) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const pBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+    const nBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, nBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+
+    const iBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iBuf);
+    const use32 = pos.length / 3 > 65535;
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, use32 ? new Uint32Array(idx) : new Uint16Array(idx), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { vao, count: idx.length, type: use32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
+  }
+
+  function computeSmoothNormals(pos, idx) {
+    const norm = new Float32Array(pos.length);
+    for (let i = 0; i < idx.length; i += 3) {
+      const a = idx[i]*3, b = idx[i+1]*3, c = idx[i+2]*3;
+      const ux = pos[b]-pos[a], uy = pos[b+1]-pos[a+1], uz = pos[b+2]-pos[a+2];
+      const vx = pos[c]-pos[a], vy = pos[c+1]-pos[a+1], vz = pos[c+2]-pos[a+2];
+      const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+      norm[a]+=nx; norm[a+1]+=ny; norm[a+2]+=nz;
+      norm[b]+=nx; norm[b+1]+=ny; norm[b+2]+=nz;
+      norm[c]+=nx; norm[c+1]+=ny; norm[c+2]+=nz;
+    }
+    for (let i = 0; i < norm.length; i += 3) {
+      const l = Math.hypot(norm[i], norm[i+1], norm[i+2]) || 1;
+      norm[i]/=l; norm[i+1]/=l; norm[i+2]/=l;
+    }
+    return norm;
+  }
+
+  function geoSphere(gl, uSeg = 26, vSeg = 18) {
+    const pos = [], norm = [], idx = [];
+    for (let v = 0; v <= vSeg; v++) {
+      const phi = (v / vSeg) * Math.PI;
+      const sp = Math.sin(phi), cp = Math.cos(phi);
+      for (let u = 0; u <= uSeg; u++) {
+        const th = (u / uSeg) * Math.PI * 2;
+        const x = sp * Math.cos(th), y = cp, z = sp * Math.sin(th);
+        pos.push(x, y, z); norm.push(x, y, z);
+      }
+    }
+    for (let v = 0; v < vSeg; v++) {
+      for (let u = 0; u < uSeg; u++) {
+        const a = v * (uSeg + 1) + u, b = a + uSeg + 1;
+        idx.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+    return buildIndexedMesh(gl, pos, norm, idx);
+  }
+
+  // 旋转体生成器：profile = [[radius, y], ...] 从底到顶
+  function geoLathe(gl, profile, segs = 28) {
+    const pos = [], idx = [];
+    for (let i = 0; i < profile.length; i++) {
+      const [r, y] = profile[i];
+      for (let s = 0; s <= segs; s++) {
+        const th = (s / segs) * Math.PI * 2;
+        pos.push(Math.cos(th) * r, y, Math.sin(th) * r);
+      }
+    }
+    for (let i = 0; i < profile.length - 1; i++) {
+      for (let s = 0; s < segs; s++) {
+        const a = i * (segs + 1) + s, b = a + segs + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    return buildIndexedMesh(gl, pos, computeSmoothNormals(pos, idx), idx);
+  }
+
+  // 3D 甜甜圈圆环（毛线帽卷边、围巾、救生圈、装船标靶环）
+  function geoTorus(gl, R = 1, r = 0.25, uSeg = 32, vSeg = 14) {
+    const pos = [], norm = [], idx = [];
+    for (let u = 0; u <= uSeg; u++) {
+      const th = (u / uSeg) * Math.PI * 2, ct = Math.cos(th), st = Math.sin(th);
+      for (let v = 0; v <= vSeg; v++) {
+        const ph = (v / vSeg) * Math.PI * 2, cp = Math.cos(ph), sp = Math.sin(ph);
+        const cx = (R + r * cp) * ct, cy = r * sp, cz = (R + r * cp) * st;
+        pos.push(cx, cy, cz);
+        norm.push(cp * ct, sp, cp * st);
+      }
+    }
+    for (let u = 0; u < uSeg; u++) {
+      for (let v = 0; v < vSeg; v++) {
+        const a = u * (vSeg + 1) + v, b = a + vSeg + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    return buildIndexedMesh(gl, pos, norm, idx);
+  }
+
+  // 真圆润倒角 3D 浮冰/木板/木箱网格（超平滑圆角！）
+  function geoRoundedBox(gl, segs = 12) {
+    // 单位 [-0.5, 0.5]^3 立方体经超椭球平滑映射形成温润圆角倒角！
+    const pos = [], norm = [], idx = [];
+    const dirs = [
+      [[1,0,0],[0,1,0],[0,0,1]],   // +Z
+      [[-1,0,0],[0,1,0],[0,0,-1]], // -Z
+      [[0,0,-1],[0,1,0],[1,0,0]],  // +X
+      [[0,0,1],[0,1,0],[-1,0,0]],  // -X
+      [[1,0,0],[0,0,-1],[0,1,0]],  // +Y
+      [[1,0,0],[0,0,1],[0,-1,0]]   // -Y
+    ];
+    const bevel = 0.16;
+    const inner = 0.5 - bevel;
+    let base = 0;
+    for (const [rx, ry, rz] of dirs) {
+      for (let j = 0; j <= segs; j++) {
+        const v = (j / segs) * 2 - 1;
+        for (let i = 0; i <= segs; i++) {
+          const u = (i / segs) * 2 - 1;
+          const px = (rx[0]*u + ry[0]*v + rz[0]) * 0.5;
+          const py = (rx[1]*u + ry[1]*v + rz[1]) * 0.5;
+          const pz = (rx[2]*u + ry[2]*v + rz[2]) * 0.5;
+          // 投影到内部小盒的最近点，再沿球面外扩 bevel，得到精确圆角盒！
+          const cx = Math.max(-inner, Math.min(inner, px));
+          const cy = Math.max(-inner, Math.min(inner, py));
+          const cz = Math.max(-inner, Math.min(inner, pz));
+          let dx = px - cx, dy = py - cy, dz = pz - cz;
+          const dl = Math.hypot(dx, dy, dz) || 1;
+          dx /= dl; dy /= dl; dz /= dl;
+          pos.push(cx + dx * bevel, cy + dy * bevel, cz + dz * bevel);
+          norm.push(dx, dy, dz);
+        }
+      }
+      for (let j = 0; j < segs; j++) {
+        for (let i = 0; i < segs; i++) {
+          const a = base + j * (segs + 1) + i, b = a + segs + 1;
+          idx.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      }
+      base += (segs + 1) * (segs + 1);
+    }
+    return buildIndexedMesh(gl, pos, norm, idx);
+  }
+
+  // 轻量 12 三角形方木条（木箱边框、船窗框等细结构专用，大幅降低面数）
+  function geoBox(gl) {
+    const pos = [], norm = [], idx = [];
+    const faces = [
+      [[0,0,1],  [-.5,-.5,.5], [.5,-.5,.5], [.5,.5,.5], [-.5,.5,.5]],
+      [[0,0,-1], [.5,-.5,-.5], [-.5,-.5,-.5], [-.5,.5,-.5], [.5,.5,-.5]],
+      [[1,0,0],  [.5,-.5,.5], [.5,-.5,-.5], [.5,.5,-.5], [.5,.5,.5]],
+      [[-1,0,0], [-.5,-.5,-.5], [-.5,-.5,.5], [-.5,.5,.5], [-.5,.5,-.5]],
+      [[0,1,0],  [-.5,.5,.5], [.5,.5,.5], [.5,.5,-.5], [-.5,.5,-.5]],
+      [[0,-1,0], [-.5,-.5,-.5], [.5,-.5,-.5], [.5,-.5,.5], [-.5,-.5,.5]]
+    ];
+    let b = 0;
+    for (const [n, p0, p1, p2, p3] of faces) {
+      for (const p of [p0, p1, p2, p3]) { pos.push(p[0], p[1], p[2]); norm.push(n[0], n[1], n[2]); }
+      idx.push(b, b+1, b+2, b, b+2, b+3); b += 4;
+    }
+    return buildIndexedMesh(gl, pos, norm, idx);
+  }
+
+  // 圆柱体（带平滑封盖）
+  function geoCylinder(gl, rTop = 1, rBot = 1, segs = 16) {
+    const prof = [
+      [0.001, -0.5], [rBot * 0.94, -0.5], [rBot, -0.46],
+      [rTop, 0.46], [rTop * 0.94, 0.5], [0.001, 0.5]
+    ];
+    return geoLathe(gl, prof, segs);
+  }
+
+  // 立体圆润企鹅躯干（像任天堂/糖豆人盲盒手办一样Q弹饱满！）
+  function geoPenguinBody(gl) {
+    const prof = [];
+    const N = 16;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N; // 0(底) -> 1(头顶)
+      const y = t * 1.15;
+      const s = Math.sin(t * Math.PI);
+      const pear = 1.0 + 0.14 * Math.sin((1 - t) * Math.PI) - 0.08 * t;
+      const r = Math.max(0.001, Math.pow(s, 0.72) * 0.46 * pear);
+      prof.push([r, y]);
+    }
+    return geoLathe(gl, prof, 22);
+  }
+
+  // 立体胖圆萌鱼身（+X 圆钝饱满球面鱼头，中段圆鼓，-X 柔和收束尾柄，彻底告别尖锥嘴！）
+  function geoFishBody(gl) {
+    const uSeg = 22, vSeg = 16;
+    const pos = [], idx = [];
+    for (let i = 0; i <= uSeg; i++) {
+      const t = i / uSeg; // 0(尾端 -0.66) -> 1(圆嘴端 +0.56)
+      const s = -Math.cos(t * Math.PI); // 余弦加密两端顶点，鱼头圆弧更光滑
+      const x = -0.05 + s * 0.61;
+      let profile;
+      if (i === 0) {
+        profile = 0.002;
+      } else if (s >= -0.15) {
+        const u = (s + 0.15) / 1.15;
+        profile = Math.sqrt(Math.max(0.0, 1.0 - u * u));
+      } else {
+        const u = (-0.15 - s) / 0.85;
+        profile = 0.16 + 0.84 * Math.pow(0.5 + 0.5 * Math.cos(u * Math.PI), 0.72);
+      }
+      const ry = Math.max(0.002, profile * 0.385);
+      const rz = Math.max(0.002, profile * 0.27);
+      for (let j = 0; j <= vSeg; j++) {
+        const a = (j / vSeg) * Math.PI * 2;
+        pos.push(x, Math.sin(a) * ry, Math.cos(a) * rz);
+      }
+    }
+    for (let i = 0; i < uSeg; i++) {
+      for (let j = 0; j < vSeg; j++) {
+        const a = i * (vSeg + 1) + j, b = a + vSeg + 1;
+        idx.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+    return buildIndexedMesh(gl, pos, computeSmoothNormals(pos, idx), idx);
+  }
+
+  // 立体有厚度的饱满弧形鱼尾
+  function geoFishTail(gl) {
+    const pos = [], idx = [];
+    // 中心基点 (0,0,0) 向 -X 扇形张开带圆润厚度
+    const rings = [
+      [0.0, 0.05, 0.05],
+      [-0.18, 0.22, 0.055],
+      [-0.42, 0.36, 0.032],
+      [-0.32, 0.0, 0.025]
+    ];
+    // 简洁立体菱弧燕尾（上下两叶拼合成圆润鱼尾）
+    const verts = [
+      [0.04, 0.0, 0.045],  [0.04, 0.0, -0.045],   // 0,1 基部
+      [-0.22, 0.19, 0.04], [-0.22, 0.19, -0.04],  // 2,3 上叶中
+      [-0.46, 0.34, 0.0],                         // 4 上尖
+      [-0.30, 0.0, 0.028], [-0.30, 0.0, -0.028],  // 5,6 叉口
+      [-0.22, -0.19, 0.04],[-0.22, -0.19, -0.04], // 7,8 下叶中
+      [-0.46, -0.34, 0.0]                         // 9 下尖
+    ];
+    verts.forEach(v => pos.push(v[0], v[1], v[2]));
+    idx.push(
+      0,2,5, 2,4,5, 0,5,7, 7,5,9,
+      1,6,3, 3,6,4, 1,8,6, 8,9,6,
+      0,1,3, 0,3,2, 2,3,4, 4,6,5, 5,6,9, 9,8,7, 0,7,8, 0,8,1
+    );
+    return buildIndexedMesh(gl, pos, computeSmoothNormals(pos, idx), idx);
+  }
+
+  // 立体皇冠（5 尖立体小王冠）
+  function geoCrown(gl) {
+    const pos = [], idx = [];
+    const N = 20; // 5 齿 × 4 段
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const tooth = (i % 4 === 0) ? 0.34 : ((i % 4 === 2) ? 0.16 : 0.22);
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const rIn = 0.19, rOut = 0.25, rTopOut = 0.28, rTopIn = 0.21;
+      pos.push(ca*rOut, 0, sa*rOut);        // +0 外底
+      pos.push(ca*rTopOut, tooth, sa*rTopOut); // +1 外顶
+      pos.push(ca*rTopIn, tooth, sa*rTopIn);   // +2 内顶
+      pos.push(ca*rIn, 0, sa*rIn);          // +3 内底
+    }
+    for (let i = 0; i < N; i++) {
+      const a = i * 4, b = (i + 1) * 4;
+      idx.push(a, a+1, b, b, a+1, b+1);
+      idx.push(a+1, a+2, b+1, b+1, a+2, b+2);
+      idx.push(a+2, a+3, b+2, b+2, a+3, b+3);
+      idx.push(a+3, a, b+3, b+3, a, b);
+    }
+    return buildIndexedMesh(gl, pos, computeSmoothNormals(pos, idx), idx);
+  }
+
+  // 3D 流线船体（尖船头、弧船腹、圆润船尾）
+  function geoBoatHull(gl) {
+    const uSeg = 18, vSeg = 12;
+    const pos = [], idx = [];
+    for (let i = 0; i <= uSeg; i++) {
+      const t = i / uSeg; // 0(船尾 -1.6) -> 1(船头 +1.7)
+      const x = -1.6 + t * 3.3;
+      const widthScale = t < 0.7 ? (0.78 + 0.22 * Math.sin((t / 0.7) * Math.PI * 0.7)) : Math.cos(((t - 0.7) / 0.3) * Math.PI * 0.5);
+      const hw = Math.max(0.015, widthScale * 0.78);
+      const sheer = (t > 0.65 ? (t - 0.65) * 0.35 : 0);
+      for (let j = 0; j <= vSeg; j++) {
+        const s = (j / vSeg) * Math.PI; // 0(左舷) -> PI/2(船底) -> PI(右舷)
+        const z = -Math.cos(s) * hw;
+        const y = -Math.sin(s) * 0.56 + sheer;
+        pos.push(x, y, z);
+      }
+    }
+    for (let i = 0; i < uSeg; i++) {
+      for (let j = 0; j < vSeg; j++) {
+        const a = i * (vSeg + 1) + j, b = a + vSeg + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    // 顶部甲板封口
+    const deckStart = pos.length / 3;
+    for (let i = 0; i <= uSeg; i++) {
+      const base = i * (vSeg + 1);
+      pos.push(pos[base*3], pos[base*3+1], pos[base*3+2]);
+      const end = base + vSeg;
+      pos.push(pos[end*3], pos[end*3+1], pos[end*3+2]);
+    }
+    for (let i = 0; i < uSeg; i++) {
+      const a = deckStart + i*2, b = a + 2;
+      idx.push(a, a+1, b, b, a+1, b+1);
+    }
+    return buildIndexedMesh(gl, pos, computeSmoothNormals(pos, idx), idx);
+  }
+
+  // 3D 海面平面网格（带顶点细分波浪）
+  function geoPlane(gl, segs = 48) {
+    const pos = [], norm = [], idx = [];
+    for (let j = 0; j <= segs; j++) {
+      const v = (j / segs) * 2 - 1;
+      for (let i = 0; i <= segs; i++) {
+        const u = (i / segs) * 2 - 1;
+        pos.push(u, 0, v); norm.push(0, 1, 0);
+      }
+    }
+    for (let j = 0; j < segs; j++) {
+      for (let i = 0; i < segs; i++) {
+        const a = j * (segs + 1) + i, b = a + segs + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    return buildIndexedMesh(gl, pos, norm, idx);
+  }
+
+  // 3D 多面冰晶雪山（硬朗切面法线，告别圆糊泥堆感！）
+  function geoIceberg(gl) {
+    const pos = [], norm = [], idx = [];
+    const ring0 = 7;
+    const baseR = [1.05, 0.92, 1.12, 0.88, 1.08, 0.95, 1.02];
+    const midR  = [0.68, 0.56, 0.74, 0.52, 0.70, 0.58, 0.64];
+    const topP  = [0.08, 1.32, -0.05];
+    const subP  = [-0.48, 0.82, 0.36];
+    const ringPts = (rs, y) => rs.map((r, i) => {
+      const a = (i / ring0) * Math.PI * 2;
+      return [Math.cos(a) * r, y, Math.sin(a) * r];
+    });
+    const bPts = ringPts(baseR, -0.55);
+    const mPts = ringPts(midR, 0.52);
+    function addTri(a, b, c) {
+      const base = pos.length / 3;
+      const ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2];
+      const vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+      let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+      const l = Math.hypot(nx, ny, nz) || 1; nx/=l; ny/=l; nz/=l;
+      [a, b, c].forEach(p => { pos.push(p[0], p[1], p[2]); norm.push(nx, ny, nz); });
+      idx.push(base, base + 1, base + 2);
+    }
+    for (let i = 0; i < ring0; i++) {
+      const j = (i + 1) % ring0;
+      addTri(bPts[i], mPts[i], bPts[j]);
+      addTri(mPts[i], mPts[j], bPts[j]);
+      addTri(mPts[i], topP, mPts[j]);
+    }
+    // 副冰峰增强层次
+    for (let i = 0; i < 5; i++) {
+      const a0 = (i / 5) * Math.PI * 2, a1 = ((i + 1) / 5) * Math.PI * 2;
+      const p0 = [subP[0] + Math.cos(a0) * 0.52, -0.45, subP[2] + Math.sin(a0) * 0.52];
+      const p1 = [subP[0] + Math.cos(a1) * 0.52, -0.45, subP[2] + Math.sin(a1) * 0.52];
+      addTri(p0, subP, p1);
+    }
+    return buildIndexedMesh(gl, pos, norm, idx);
+  }
+
+  // 3D 有机圆角厚浮冰块（打破工业规整卫浴瓷砖感：微不规则自然冰缘 + 蓬松微拱雪顶 + 微微收底冰壁）
+  function geoIceFloe(gl, segs = 12) {
+    const pos = [], idx = [];
+    const dirs = [
+      [[1,0,0],[0,1,0],[0,0,1]],   [[-1,0,0],[0,1,0],[0,0,-1]],
+      [[0,0,-1],[0,1,0],[1,0,0]],  [[0,0,1],[0,1,0],[-1,0,0]],
+      [[1,0,0],[0,0,-1],[0,1,0]],  [[1,0,0],[0,0,1],[0,-1,0]]
+    ];
+    const bevel = 0.14, inner = 0.5 - bevel;
+    let base = 0;
+    for (const [rx, ry, rz] of dirs) {
+      for (let j = 0; j <= segs; j++) {
+        const v = (j / segs) * 2 - 1;
+        for (let i = 0; i <= segs; i++) {
+          const u = (i / segs) * 2 - 1;
+          const px = (rx[0]*u + ry[0]*v + rz[0]) * 0.5;
+          const py = (rx[1]*u + ry[1]*v + rz[1]) * 0.5;
+          const pz = (rx[2]*u + ry[2]*v + rz[2]) * 0.5;
+          const cx = Math.max(-inner, Math.min(inner, px));
+          const cy = Math.max(-inner, Math.min(inner, py));
+          const cz = Math.max(-inner, Math.min(inner, pz));
+          let dx = px - cx, dy = py - cy, dz = pz - cz;
+          const dl = Math.hypot(dx, dy, dz) || 1;
+          dx /= dl; dy /= dl; dz /= dl;
+          let x = cx + dx * bevel, y = cy + dy * bevel, z = cz + dz * bevel;
+          // 轻微自然冰缘波纹 + 水下微微内收斜壁 + 顶部雪面轻微蓬松
+          const ang = Math.atan2(z, x);
+          const edgeWave = 1.0 + 0.032 * Math.sin(ang * 5.0 + 0.8) + 0.018 * Math.cos(ang * 9.0 - 0.4);
+          const taper = y < 0 ? (1.0 + y * 0.12) : 1.0;
+          x *= edgeWave * taper;
+          z *= edgeWave * taper;
+          if (y > 0.35) y += 0.025 * Math.cos(x * 3.0) * Math.cos(z * 3.0);
+          pos.push(x, y, z);
+        }
+      }
+      for (let j = 0; j < segs; j++) {
+        for (let i = 0; i < segs; i++) {
+          const a = base + j * (segs + 1) + i, b = a + segs + 1;
+          idx.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      }
+      base += (segs + 1) * (segs + 1);
+    }
+    return buildIndexedMesh(gl, pos, computeSmoothNormals(pos, idx), idx);
+  }
+
+  /* ============================================================================
+   * 3. WebGL2 渲染器（软胶手办光照 + 3x3 PCF 冰蓝柔阴影 + 风格化焦散海面 + 极光）
+   * ============================================================================ */
+  function compileShader(gl, type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error('Shader error:', gl.getShaderInfoLog(sh));
+      throw new Error(gl.getShaderInfoLog(sh));
+    }
+    return sh;
+  }
+  function linkProgram(gl, vsSrc, fsSrc) {
+    const pr = gl.createProgram();
+    gl.attachShader(pr, compileShader(gl, gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(pr, compileShader(gl, gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) {
+      console.error('Program link error:', gl.getProgramInfoLog(pr));
+      throw new Error(gl.getProgramInfoLog(pr));
+    }
+    return pr;
+  }
+
+  class Renderer3D {
+    constructor(canvas) {
+      this.canvas = canvas;
+      const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+      if (!gl) throw new Error('WebGL2 not supported');
+      this.gl = gl;
+
+      // 自动识别软件光栅化器（如无头测试环境 SwiftShader），平衡高清画面与丝滑帧率
+      let rendererName = String(gl.getParameter(gl.RENDERER) || '');
+      const dbgExt = gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbgExt) rendererName += ' ' + String(gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || '');
+      this.isSoftwareGPU = /swiftshader|llvmpipe|software|mesa/i.test(rendererName);
+
+      // 矩阵栈与缓存
+      this.matStack = [m4Id()];
+      this.viewProj = m4Id();
+      this.lightVP = m4Id();
+      this.camPos = [0, 12.2, 16.5];
+      this.camTarget = [0, 0, 5.4];
+      this.fovDeg = 38;
+      this.width = 1280;
+      this.height = 720;
+      this.shakeTime = 0;
+      this.shakeMag = 0;
+      this.normMat = new Float32Array(9);
+      this.oceanFlat = new Float32Array(14 * 4);
+      this.drawQueue = []; // 批收集：Shadow Pass + Main Pass 自动复用同一份 3D 场景指令！
+
+      this.initShaders();
+      this.initShadowMap();
+      this.initGeometries();
+    }
+
+    initShaders() {
+      const gl = this.gl;
+
+      // 1) Shadow Depth Pass 着色器
+      this.shadowProg = linkProgram(gl,
+        `#version 300 es
+        layout(location=0) in vec3 aPos;
+        uniform mat4 uLightVP;
+        uniform mat4 uModel;
+        void main() { gl_Position = uLightVP * uModel * vec4(aPos, 1.0); }`,
+        `#version 300 es
+        precision highp float;
+        void main() {}`
+      );
+      this.shLoc = {
+        lightVP: gl.getUniformLocation(this.shadowProg, 'uLightVP'),
+        model: gl.getUniformLocation(this.shadowProg, 'uModel')
+      };
+
+      // 2) 全屏天空盒 + 极光星空着色器（柔和圆润闪烁星芒）
+      this.skyProg = linkProgram(gl,
+        `#version 300 es
+        out vec2 vUv;
+        void main() {
+          vec2 p = vec2((gl_VertexID & 1) * 4 - 1, (gl_VertexID & 2) * 2 - 1);
+          vUv = p * 0.5 + 0.5;
+          gl_Position = vec4(p, 0.9999, 1.0);
+        }`,
+        `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform float uTheme; // 0=day, 1=aurora
+        uniform float uTime;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        void main() {
+          float y = clamp(vUv.y, 0.0, 1.0);
+          // 日间晴空冰蓝渐变
+          vec3 dayTop = vec3(0.45, 0.78, 0.99);
+          vec3 dayMid = vec3(0.74, 0.92, 1.00);
+          vec3 dayHor = vec3(0.92, 0.98, 1.00);
+          vec3 dayCol = y > 0.5 ? mix(dayMid, dayTop, (y - 0.5) * 2.0) : mix(dayHor, dayMid, y * 2.0);
+          // 柔和白云带
+          float c1 = sin(vUv.x * 7.5 + uTime * 0.08) * 0.04 + sin(vUv.x * 16.0 - uTime * 0.05) * 0.02;
+          float cloudMask = smoothstep(0.66, 0.78, y + c1) * smoothstep(0.95, 0.80, y + c1);
+          dayCol = mix(dayCol, vec3(1.0), cloudMask * 0.35);
+
+          // 极夜星空与流动极光
+          vec3 nTop = vec3(0.04, 0.09, 0.24);
+          vec3 nHor = vec3(0.09, 0.22, 0.44);
+          vec3 nightCol = mix(nHor, nTop, pow(y, 0.75));
+          if (uTheme > 0.01) {
+            float wave1 = sin(vUv.x * 5.2 + uTime * 0.55) * 0.09 + sin(vUv.x * 11.0 - uTime * 0.35) * 0.04;
+            float band1 = exp(-pow((y - 0.74 - wave1) * 8.5, 2.0));
+            float wave2 = sin(vUv.x * 4.0 - uTime * 0.42 + 2.1) * 0.11;
+            float band2 = exp(-pow((y - 0.62 - wave2) * 7.0, 2.0));
+            float curtain = 0.65 + 0.35 * sin(vUv.x * 38.0 + uTime * 1.4);
+            nightCol += vec3(0.12, 0.96, 0.75) * band1 * curtain * 0.55;
+            nightCol += vec3(0.62, 0.35, 1.00) * band2 * (0.7 + 0.3 * cos(vUv.x * 26.0 - uTime)) * 0.44;
+            // 柔和圆润星点（告别方格星星！）
+            vec2 starUv = vUv * vec2(84.0, 48.0);
+            vec2 sg = floor(starUv);
+            vec2 sf = fract(starUv) - 0.5;
+            float st = hash(sg);
+            if (st > 0.965 && y > 0.42) {
+              vec2 jitter = (vec2(hash(sg + 11.3), hash(sg + 27.9)) - 0.5) * 0.42;
+              float dist = length(sf - jitter);
+              float starDot = smoothstep(0.24, 0.03, dist);
+              float tw = 0.50 + 0.50 * sin(uTime * 3.0 + st * 90.0);
+              nightCol += vec3(0.88, 0.97, 1.0) * starDot * tw * 0.95;
+            }
+          }
+          fragColor = vec4(mix(dayCol, nightCol, uTheme), 1.0);
+        }`
+      );
+      this.skyLoc = {
+        theme: gl.getUniformLocation(this.skyProg, 'uTheme'),
+        time: gl.getUniformLocation(this.skyProg, 'uTime')
+      };
+
+      // 3) 风格化 3D 海面着色器（动态波浪 + 双层风格化卡通焦散 + 浮冰四周自动白色泡沫涟漪！）
+      this.oceanProg = linkProgram(gl,
+        `#version 300 es
+        layout(location=0) in vec3 aPos;
+        uniform mat4 uViewProj;
+        uniform float uTime;
+        uniform vec2 uCenter;
+        uniform vec2 uScale;
+        out vec3 vWorldPos;
+        void main() {
+          vec3 wp = vec3(aPos.x * uScale.x + uCenter.x, -0.18, aPos.z * uScale.y + uCenter.y);
+          wp.y += sin(wp.x * 0.9 + uTime * 1.8) * 0.035 + cos(wp.z * 0.85 - uTime * 1.5) * 0.03;
+          vWorldPos = wp;
+          gl_Position = uViewProj * vec4(wp, 1.0);
+        }`,
+        `#version 300 es
+        precision highp float;
+        in vec3 vWorldPos;
+        out vec4 fragColor;
+        uniform float uTime;
+        uniform float uTheme;
+        uniform vec3 uCamPos;
+        uniform int uPlatCount;
+        uniform vec4 uPlats[14]; // xy = center (x,z), zw = halfSize (hw,hd)
+
+        float causticPattern(vec2 p, float t) {
+          vec2 a = p * 0.62 + vec2(t * 0.22, -t * 0.16);
+          vec2 b = p * 0.78 + vec2(-t * 0.18, t * 0.20);
+          float w1 = abs(sin(a.x + sin(a.y * 1.3 + t * 0.6)) + cos(a.y + cos(a.x * 1.1)));
+          float w2 = abs(sin(b.x * 1.2 - cos(b.y)) + cos(b.y * 1.1 + sin(b.x)));
+          return 1.0 - smoothstep(0.0, 0.28, min(w1, w2));
+        }
+        float sdRoundedBox2D(vec2 p, vec2 b, float r) {
+          vec2 q = abs(p) - b + vec2(r);
+          return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+        }
+        void main() {
+          vec2 xz = vWorldPos.xz;
+          float distCam = length(uCamPos - vWorldPos);
+          float depthGrad = clamp((xz.y + 4.0) / 22.0, 0.0, 1.0);
+
+          vec3 dayShallow = vec3(0.24, 0.78, 0.96);
+          vec3 dayDeep    = vec3(0.09, 0.54, 0.80);
+          vec3 nightShal  = vec3(0.09, 0.34, 0.58);
+          vec3 nightDeep  = vec3(0.06, 0.17, 0.38);
+
+          vec3 baseCol = mix(
+            mix(dayDeep, dayShallow, depthGrad),
+            mix(nightDeep, nightShal, depthGrad),
+            uTheme
+          );
+
+          // 近中景柔和焦散与阳光波光（远景快速跳过节省开销）
+          float cFade = 1.0 - smoothstep(10.0, 26.0, distCam);
+          if (cFade > 0.01) {
+            float c = causticPattern(xz, uTime);
+            vec3 caustCol = mix(vec3(0.68, 0.95, 1.0), vec3(0.32, 0.90, 0.94), uTheme);
+            baseCol = mix(baseCol, caustCol, c * cFade * mix(0.34, 0.25, uTheme));
+            float glint = pow(max(0.0, sin(xz.x * 3.1 + uTime * 2.1) * cos(xz.y * 2.8 - uTime * 1.7)), 14.0) * cFade;
+            baseCol += mix(vec3(0.95, 0.98, 1.0), vec3(0.45, 0.95, 1.0), uTheme) * glint * 0.42;
+          }
+
+          if (uTheme > 0.01) {
+            float aur = sin(xz.x * 0.38 + uTime * 0.6) * 0.5 + 0.5;
+            float aur2 = cos(xz.y * 0.32 - xz.x * 0.22 + uTime * 0.45) * 0.5 + 0.5;
+            vec3 aurGlow = mix(vec3(0.10, 0.95, 0.76), vec3(0.64, 0.36, 1.0), aur);
+            baseCol += aurGlow * aur2 * 0.17 * uTheme;
+          }
+
+          // 浮冰、渔船与冰山四周有机浪花泡沫 + 水下深蓝折射影（地平线远处自动跳过）
+          if (distCam < 32.0 && uPlatCount > 0) {
+            float minD = 99.0;
+            for (int i = 0; i < 14; i++) {
+              if (i >= uPlatCount) break;
+              vec2 dp = xz - uPlats[i].xy;
+              if (abs(dp.x) > uPlats[i].z + 1.2 || abs(dp.y) > uPlats[i].w + 1.2) continue;
+              float d = sdRoundedBox2D(dp, uPlats[i].zw, 0.34);
+              minD = min(minD, d);
+            }
+            if (minD < 0.75) {
+              float nFoam = 0.08 * sin(xz.x * 2.7 + uTime * 2.2) * cos(xz.y * 2.5 - uTime * 1.7)
+                          + 0.042 * sin((xz.x + xz.y) * 4.6 - uTime * 3.0);
+              float dOrg = minD + nFoam;
+              float underShadow = 1.0 - smoothstep(-0.08, 0.48, minD);
+              baseCol *= mix(1.0, 0.72, underShadow);
+
+              float foam = (1.0 - smoothstep(0.06, 0.25, dOrg)) * smoothstep(-0.06, 0.03, dOrg);
+              float foamSpray = smoothstep(0.24, 0.30, dOrg) * (1.0 - smoothstep(0.32, 0.40, dOrg)) * max(0.0, sin(xz.x * 5.0 - xz.y * 4.0 + uTime * 2.5));
+              vec3 foamCol = mix(vec3(0.96, 0.99, 1.0), vec3(0.68, 0.94, 1.0), uTheme * 0.65);
+              baseCol = mix(baseCol, foamCol, clamp(foam * 0.88 + foamSpray * 0.45, 0.0, 0.92));
+            }
+          }
+
+          float fog = smoothstep(18.0, 44.0, distCam);
+          vec3 fogCol = mix(vec3(0.84, 0.96, 1.0), vec3(0.08, 0.20, 0.42), uTheme);
+          baseCol = mix(baseCol, fogCol, fog * 0.82);
+
+          fragColor = vec4(baseCol, 1.0);
+        }`
+      );
+      this.oceanLoc = {
+        viewProj: gl.getUniformLocation(this.oceanProg, 'uViewProj'),
+        time: gl.getUniformLocation(this.oceanProg, 'uTime'),
+        theme: gl.getUniformLocation(this.oceanProg, 'uTheme'),
+        camPos: gl.getUniformLocation(this.oceanProg, 'uCamPos'),
+        center: gl.getUniformLocation(this.oceanProg, 'uCenter'),
+        scale: gl.getUniformLocation(this.oceanProg, 'uScale'),
+        platCount: gl.getUniformLocation(this.oceanProg, 'uPlatCount'),
+        plats: gl.getUniformLocation(this.oceanProg, 'uPlats')
+      };
+
+      // 4) 主体软胶手办 3D 着色器（暖阳主光 + 5-tap 冰蓝柔阴影 + 鲜活暖色大鱼提鲜 + 菲涅尔边光）
+      this.mainProg = linkProgram(gl,
+        `#version 300 es
+        layout(location=0) in vec3 aPos;
+        layout(location=1) in vec3 aNorm;
+        uniform mat4 uViewProj;
+        uniform mat4 uLightVP;
+        uniform mat4 uModel;
+        uniform mat3 uNormalMat;
+        out vec3 vWorldPos;
+        out vec3 vNormal;
+        out vec3 vLocalPos;
+        out vec4 vLightSpace;
+        void main() {
+          vec4 wp = uModel * vec4(aPos, 1.0);
+          vWorldPos = wp.xyz;
+          vNormal = normalize(uNormalMat * aNorm);
+          vLocalPos = aPos;
+          vLightSpace = uLightVP * wp;
+          gl_Position = uViewProj * wp;
+        }`,
+        `#version 300 es
+        precision highp float;
+        in vec3 vWorldPos;
+        in vec3 vNormal;
+        in vec3 vLocalPos;
+        in vec4 vLightSpace;
+        out vec4 fragColor;
+
+        uniform vec3 uColor;
+        uniform vec3 uColor2;
+        uniform vec4 uMat; // x: shininess(0..1), y: matType, z: rimStrength, w: emissive
+        uniform vec3 uLightDir;
+        uniform vec3 uCamPos;
+        uniform float uTheme;
+        uniform float uTime;
+        uniform float uShadowTexel;
+        uniform sampler2D uShadowMap;
+
+        float sampleShadow(vec4 ls, vec3 N, vec3 L) {
+          vec3 proj = ls.xyz / ls.w * 0.5 + 0.5;
+          if (proj.x < 0.01 || proj.x > 0.99 || proj.y < 0.01 || proj.y > 0.99 || proj.z > 0.995) return 1.0;
+          float bias = max(0.0032 * (1.0 - dot(N, L)), 0.0014);
+          float o = uShadowTexel * 1.35;
+          float lit = (proj.z - bias <= texture(uShadowMap, proj.xy).r) ? 1.0 : 0.0;
+          lit += (proj.z - bias <= texture(uShadowMap, proj.xy + vec2( o,  o)).r) ? 1.0 : 0.0;
+          lit += (proj.z - bias <= texture(uShadowMap, proj.xy + vec2(-o,  o)).r) ? 1.0 : 0.0;
+          lit += (proj.z - bias <= texture(uShadowMap, proj.xy + vec2( o, -o)).r) ? 1.0 : 0.0;
+          lit += (proj.z - bias <= texture(uShadowMap, proj.xy + vec2(-o, -o)).r) ? 1.0 : 0.0;
+          return lit * 0.2;
+        }
+
+        void main() {
+          vec3 N = normalize(vNormal);
+          vec3 L = normalize(uLightDir);
+          vec3 V = normalize(uCamPos - vWorldPos);
+          vec3 H = normalize(L + V);
+
+          vec3 albedo = uColor;
+          int mt = int(uMat.y + 0.5);
+
+          if (mt == 1) {
+            float ang = atan(vLocalPos.z, vLocalPos.x);
+            float rib = sin(ang * 22.0) * 0.5 + 0.5;
+            albedo = mix(uColor * 0.80, uColor * 1.10, rib);
+            float band = smoothstep(0.24, 0.30, vLocalPos.y) * (1.0 - smoothstep(0.42, 0.48, vLocalPos.y));
+            albedo = mix(albedo, uColor2, band * 0.42);
+          } else if (mt == 2) {
+            float topMask = smoothstep(0.45, 0.78, N.y);
+            float sideDepth = clamp(vLocalPos.y + 0.5, 0.0, 1.0);
+            vec3 iceSide = mix(uColor2 * 0.72, uColor2 * 1.10, sideDepth);
+            float snowDrift = sin(vWorldPos.x * 2.8 + cos(vWorldPos.z * 2.6)) * 0.028;
+            vec3 iceTop = uColor + vec3(snowDrift * 0.3, snowDrift * 0.6, snowDrift);
+            albedo = mix(iceSide, iceTop, topMask);
+            if (uTheme > 0.01) {
+              float ag = 0.5 + 0.5 * sin(vWorldPos.x * 0.45 + uTime * 0.8);
+              albedo = mix(albedo, mix(vec3(0.72, 0.98, 0.96), vec3(0.80, 0.80, 1.0), ag), 0.18 * uTheme);
+            }
+          } else if (mt == 3) {
+            float grain = sin(vLocalPos.x * 30.0 + sin(vLocalPos.z * 9.0) * 1.4) * 0.5 + 0.5;
+            albedo = mix(uColor * 0.88, uColor * 1.08, grain);
+          } else if (mt == 4) {
+            // 高饱和Q弹鲜鱼渐层：仅最下腹泛出奶白，背部与侧身通体饱和亮橙/亮蓝/亮金！
+            float belly = smoothstep(-0.20, -0.35, vLocalPos.y);
+            albedo = mix(uColor, uColor2, belly);
+            float stripe = smoothstep(0.62, 0.88, sin(vLocalPos.x * 16.0)) * smoothstep(0.08, 0.25, vLocalPos.y);
+            albedo = mix(albedo, uColor * 0.78, stripe * 0.22);
+          } else if (mt == 5) {
+            float s = step(0.0, sin((vLocalPos.y * 5.2 + vLocalPos.x * 3.8) * 3.14159));
+            albedo = mix(uColor, uColor2, s);
+          }
+
+          float ndl = dot(N, L);
+          float diff = clamp(ndl * 0.62 + 0.38, 0.0, 1.0);
+          float shadow = sampleShadow(vLightSpace, N, L);
+
+          vec3 skyAmb = mix(vec3(0.78, 0.90, 1.00), vec3(0.32, 0.52, 0.78), uTheme);
+          vec3 gndAmb = mix(vec3(0.32, 0.60, 0.78), vec3(0.14, 0.28, 0.50), uTheme);
+          vec3 hemi = mix(gndAmb, skyAmb, N.y * 0.5 + 0.5);
+          if (mt == 4) hemi = mix(hemi, vec3(0.95, 0.78, 0.62), 0.52 * (1.0 - uTheme));
+
+          vec3 sunCol = mix(vec3(1.14, 1.05, 0.94), vec3(0.76, 0.88, 1.08), uTheme);
+          vec3 shadowTint = mix(vec3(0.56, 0.74, 0.94), vec3(0.24, 0.38, 0.66), uTheme);
+          // 鱼身在阴影中保留暖色次表面透光，避免冷蓝投影把橘鱼乘成灰褐色！
+          if (mt == 4) {
+            shadow = mix(shadow, 1.0, 0.42);
+            shadowTint = mix(shadowTint, vec3(0.95, 0.62, 0.46), 0.65 * (1.0 - uTheme));
+          }
+
+          vec3 litColor = albedo * (hemi * 0.34 + sunCol * diff * mix(0.58, 0.88, shadow));
+          litColor = mix(litColor * shadowTint * 1.22, litColor, mix(0.42, 1.0, shadow));
+          if (mt == 4) litColor += albedo * vec3(0.18, 0.08, 0.03) * (1.0 - diff * 0.5);
+
+          float gloss = uMat.x;
+          float specPow = mix(18.0, 72.0, gloss);
+          float spec = pow(max(dot(N, H), 0.0), specPow) * gloss * 0.58 * shadow;
+          litColor += sunCol * spec;
+
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+          vec3 rimCol = mix(vec3(0.78, 0.95, 1.0), vec3(0.38, 0.96, 0.92), uTheme);
+          if (mt == 4) rimCol = mix(rimCol, albedo * 1.45, 0.65);
+          litColor += rimCol * fresnel * uMat.z * 0.54;
+
+          litColor += albedo * uMat.w;
+
+          float distCam = length(uCamPos - vWorldPos);
+          float fog = smoothstep(23.0, 48.0, distCam);
+          vec3 fogCol = mix(vec3(0.84, 0.96, 1.0), vec3(0.08, 0.20, 0.42), uTheme);
+          litColor = mix(litColor, fogCol, fog * 0.62);
+
+          float luma = dot(litColor, vec3(0.299, 0.587, 0.114));
+          litColor = mix(vec3(luma), litColor, 1.18);
+          litColor = litColor / (litColor + vec3(0.55)) * 1.48;
+          fragColor = vec4(clamp(litColor, 0.0, 1.0), 1.0);
+        }`
+      );
+      this.mLoc = {
+        viewProj: gl.getUniformLocation(this.mainProg, 'uViewProj'),
+        lightVP: gl.getUniformLocation(this.mainProg, 'uLightVP'),
+        model: gl.getUniformLocation(this.mainProg, 'uModel'),
+        normalMat: gl.getUniformLocation(this.mainProg, 'uNormalMat'),
+        color: gl.getUniformLocation(this.mainProg, 'uColor'),
+        color2: gl.getUniformLocation(this.mainProg, 'uColor2'),
+        mat: gl.getUniformLocation(this.mainProg, 'uMat'),
+        lightDir: gl.getUniformLocation(this.mainProg, 'uLightDir'),
+        camPos: gl.getUniformLocation(this.mainProg, 'uCamPos'),
+        theme: gl.getUniformLocation(this.mainProg, 'uTheme'),
+        time: gl.getUniformLocation(this.mainProg, 'uTime'),
+        shadowTexel: gl.getUniformLocation(this.mainProg, 'uShadowTexel'),
+        shadowMap: gl.getUniformLocation(this.mainProg, 'uShadowMap')
+      };
+      this.emptyVao = gl.createVertexArray();
+    }
+
+    initShadowMap() {
+      const gl = this.gl;
+      this.shadowSize = this.isSoftwareGPU ? 512 : 1024;
+      this.shadowTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, this.shadowSize, this.shadowSize, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+      this.shadowFBO = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFBO);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.shadowTex, 0);
+      gl.drawBuffers([gl.NONE]);
+      gl.readBuffer(gl.NONE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    initGeometries() {
+      const gl = this.gl;
+      this.geo = {
+        sphere: geoSphere(gl, 16, 11),
+        sphereLow: geoSphere(gl, 8, 6),
+        box: geoBox(gl),
+        penguinBody: geoPenguinBody(gl),
+        fishBody: geoFishBody(gl),
+        fishTail: geoFishTail(gl),
+        crown: geoCrown(gl),
+        rbox: geoRoundedBox(gl, 3),
+        iceFloe: geoIceFloe(gl, 6),
+        cyl: geoCylinder(gl, 1, 1, 14),
+        cone: geoCylinder(gl, 0.04, 1, 14),
+        taperCyl: geoCylinder(gl, 0.62, 1.0, 16),
+        torusThick: geoTorus(gl, 1.0, 0.28, 20, 9),
+        torusThin: geoTorus(gl, 1.0, 0.11, 24, 8),
+        boatHull: geoBoatHull(gl),
+        iceberg: geoIceberg(gl),
+        oceanPlane: geoPlane(gl, 20)
+      };
+    }
+
+    resize(w, h) {
+      const dpr = this.isSoftwareGPU ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      this.width = w; this.height = h;
+      this.canvas.width = Math.floor(w * dpr);
+      this.canvas.height = Math.floor(h * dpr);
+    }
+
+    shake(mag = 0.2, dur = 0.2) { this.shakeMag = Math.max(this.shakeMag, mag); this.shakeTime = Math.max(this.shakeTime, dur); }
+    updateShake(dt) { if (this.shakeTime > 0) { this.shakeTime = Math.max(0, this.shakeTime - dt); if (!this.shakeTime) this.shakeMag = 0; } }
+
+    setCamera(eye, target, fovDeg = 38) {
+      const jx = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeMag * 0.45 : 0;
+      const jy = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeMag * 0.45 : 0;
+      this.camPos = [eye[0] + jx, eye[1] + jy, eye[2]];
+      this.camTarget = [target[0], target[1], target[2]];
+      this.fovDeg = fovDeg;
+      const proj = m4Perspective(fovDeg * Math.PI / 180, this.width / Math.max(1, this.height), 0.3, 120);
+      const view = m4LookAt(this.camPos, this.camTarget, [0, 1, 0]);
+      this.viewProj = m4Mul(new Float32Array(16), proj, view);
+      // 预计算相机正交基用于精确 2D 射线反推
+      let fx = target[0] - this.camPos[0], fy = target[1] - this.camPos[1], fz = target[2] - this.camPos[2];
+      const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+      let rx = -fz, rz = fx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+      const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+      this._camBasis = { fx, fy, fz, rx, ry: 0, rz, ux, uy, uz, focal: (this.height * 0.5) / Math.tan(fovDeg * Math.PI / 360) };
+    }
+
+    worldToScreen(wx, wy, wz) {
+      const m = this.viewProj;
+      const x = m[0]*wx + m[4]*wy + m[8]*wz + m[12];
+      const y = m[1]*wx + m[5]*wy + m[9]*wz + m[13];
+      const w = m[3]*wx + m[7]*wy + m[11]*wz + m[15];
+      if (w <= 0.1) return null;
+      return {
+        x: (x / w * 0.5 + 0.5) * this.width,
+        y: (0.5 - y / w * 0.5) * this.height,
+        w
+      };
+    }
+
+    screenToGround(sx, sy, planeY = 0) {
+      const b = this._camBasis;
+      if (!b) return { x: 0, z: 5.5 };
+      const nx = (sx - this.width * 0.5) / b.focal, ny = -(sy - this.height * 0.5) / b.focal;
+      const dx = b.fx + nx * b.rx + ny * b.ux;
+      const dy = b.fy + nx * b.ry + ny * b.uy;
+      const dz = b.fz + nx * b.rz + ny * b.uz;
+      if (Math.abs(dy) < 1e-4) return { x: 0, z: 5.5 };
+      const t = (planeY - this.camPos[1]) / dy;
+      return { x: this.camPos[0] + dx * t, z: this.camPos[2] + dz * t };
+    }
+
+    // 矩阵栈辅助
+    curMat() { return this.matStack[this.matStack.length - 1]; }
+    push() { this.matStack.push(new Float32Array(this.curMat())); }
+    pop() { if (this.matStack.length > 1) this.matStack.pop(); }
+    translate(x, y, z) { m4Translate(this.curMat(), x, y, z); }
+    scale(x, y, z) { m4Scale(this.curMat(), x, y, z); }
+    rotX(r) { m4RotateX(this.curMat(), r); }
+    rotY(r) { m4RotateY(this.curMat(), r); }
+    rotZ(r) { m4RotateZ(this.curMat(), r); }
+
+    beginFrame() {
+      this.drawQueue.length = 0;
+      this.matStack = [m4Id()];
+    }
+
+    // 将 3D 网格入队，支持阴影开关与丰富材质参数
+    drawMesh(geo, color, opts = {}) {
+      const {
+        color2 = color,
+        gloss = 0.35,
+        matType = 0,
+        rim = 0.55,
+        emissive = 0.0,
+        castShadow = true
+      } = opts;
+      this.drawQueue.push({
+        geo,
+        model: new Float32Array(this.curMat()),
+        c1: typeof color === 'string' ? hexToRgb(color) : color,
+        c2: typeof color2 === 'string' ? hexToRgb(color2) : color2,
+        mat: [gloss, matType, rim, emissive],
+        castShadow
+      });
+    }
+
+    flushFrame(themeNum, time, oceanCfg) {
+      const gl = this.gl;
+      const lightDir = [0.46, 0.84, 0.36];
+      // 计算跟随当前焦点的阴影相机
+      const lc = oceanCfg.shadowCenter || [0, 0, 5.5];
+      const lRad = oceanCfg.shadowRadius || 10.5;
+      const lEye = [lc[0] + lightDir[0] * 18, lc[1] + lightDir[1] * 18, lc[2] + lightDir[2] * 18];
+      const lProj = m4Ortho(-lRad, lRad, -lRad, lRad, 2.0, 42.0);
+      const lView = m4LookAt(lEye, lc, [0, 1, 0]);
+      this.lightVP = m4Mul(new Float32Array(16), lProj, lView);
+
+      // ===== PASS 1: Shadow Depth Map =====
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFBO);
+      gl.viewport(0, 0, this.shadowSize, this.shadowSize);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1.8, 2.4);
+      gl.useProgram(this.shadowProg);
+      gl.uniformMatrix4fv(this.shLoc.lightVP, false, this.lightVP);
+      let lastVao = null;
+      for (let i = 0; i < this.drawQueue.length; i++) {
+        const it = this.drawQueue[i];
+        if (!it.castShadow) continue;
+        gl.uniformMatrix4fv(this.shLoc.model, false, it.model);
+        if (it.geo.vao !== lastVao) { gl.bindVertexArray(it.geo.vao); lastVao = it.geo.vao; }
+        gl.drawElements(gl.TRIANGLES, it.geo.count, it.geo.type, 0);
+      }
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+
+      // ===== PASS 2: Main Color + Sky + Stylized Ocean =====
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      // 2a. 天空盒 + 极光星空
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      gl.useProgram(this.skyProg);
+      gl.uniform1f(this.skyLoc.theme, themeNum);
+      gl.uniform1f(this.skyLoc.time, time);
+      gl.bindVertexArray(this.emptyVao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      // 2b. 风格化 3D 海面（带浮冰 SDF 动态泡沫环！）
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+      gl.useProgram(this.oceanProg);
+      gl.uniformMatrix4fv(this.oceanLoc.viewProj, false, this.viewProj);
+      gl.uniform1f(this.oceanLoc.time, time);
+      gl.uniform1f(this.oceanLoc.theme, themeNum);
+      gl.uniform3fv(this.oceanLoc.camPos, this.camPos);
+      gl.uniform2fv(this.oceanLoc.center, oceanCfg.center || [0, 5.5]);
+      gl.uniform2fv(this.oceanLoc.scale, oceanCfg.scale || [34, 34]);
+      const pList = oceanCfg.plats || [];
+      const flat = this.oceanFlat;
+      const pCount = Math.min(14, pList.length);
+      for (let i = 0; i < pCount; i++) {
+        flat[i*4] = pList[i].x; flat[i*4+1] = pList[i].z;
+        flat[i*4+2] = pList[i].w * 0.5; flat[i*4+3] = pList[i].d * 0.5;
+      }
+      gl.uniform1i(this.oceanLoc.platCount, pCount);
+      gl.uniform4fv(this.oceanLoc.plats, flat);
+      gl.bindVertexArray(this.geo.oceanPlane.vao);
+      gl.drawElements(gl.TRIANGLES, this.geo.oceanPlane.count, this.geo.oceanPlane.type, 0);
+
+      // 2c. 所有 3D 软胶实体 + 实时 PCF 阴影
+      gl.useProgram(this.mainProg);
+      gl.uniformMatrix4fv(this.mLoc.viewProj, false, this.viewProj);
+      gl.uniformMatrix4fv(this.mLoc.lightVP, false, this.lightVP);
+      gl.uniform3fv(this.mLoc.lightDir, lightDir);
+      gl.uniform3fv(this.mLoc.camPos, this.camPos);
+      gl.uniform1f(this.mLoc.theme, themeNum);
+      gl.uniform1f(this.mLoc.time, time);
+      gl.uniform1f(this.mLoc.shadowTexel, 1.0 / this.shadowSize);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
+      gl.uniform1i(this.mLoc.shadowMap, 0);
+
+      lastVao = null;
+      for (let i = 0; i < this.drawQueue.length; i++) {
+        const it = this.drawQueue[i];
+        gl.uniformMatrix4fv(this.mLoc.model, false, it.model);
+        m3NormalFromM4(this.normMat, it.model);
+        gl.uniformMatrix3fv(this.mLoc.normalMat, false, this.normMat);
+        gl.uniform3fv(this.mLoc.color, it.c1);
+        gl.uniform3fv(this.mLoc.color2, it.c2);
+        gl.uniform4fv(this.mLoc.mat, it.mat);
+        if (it.geo.vao !== lastVao) { gl.bindVertexArray(it.geo.vao); lastVao = it.geo.vao; }
+        gl.drawElements(gl.TRIANGLES, it.geo.count, it.geo.type, 0);
+      }
+      gl.bindVertexArray(null);
+    }
+  }
+
+  /* ============================================================================
+   * 4. 高精度 3D 角色与场景模型组装器（企鹅 / 大鱼 / 海豹 / 渔船 / 灯塔 / 鲸鱼 / 浮冰 / 木桥）
+   * ============================================================================ */
+  function buildPenguin3D(r, opts) {
+    const {
+      x, y, z, facing, palette,
+      waddle = 0, carrying = false, dashing = false,
+      blinking = false, stunned = false, waveHand = false,
+      scale = 1.0, holdingFrontFish = null
+    } = opts;
+    const g = r.geo;
+    r.push();
+    r.translate(x, y, z);
+    r.scale(scale, scale, scale);
+    r.rotY(Math.PI * 0.5 - facing);
+
+    if (dashing) {
+      r.translate(0, 0.26, 0);
+      r.rotX(1.26);
+    } else {
+      const bounce = Math.abs(Math.sin(waddle)) * 0.06;
+      const sway = Math.sin(waddle) * 0.095;
+      r.translate(0, bounce, 0);
+      r.rotZ(sway);
+    }
+
+    // 1. 橘黄色胖小脚蹼
+    const footAng = Math.sin(waddle) * 0.35;
+    [-0.17, 0.17].forEach((fx, i) => {
+      r.push();
+      r.translate(fx, 0.055, 0.11 + (i === 0 ? footAng : -footAng) * 0.14);
+      r.rotY(i === 0 ? -0.22 : 0.22);
+      r.scale(0.115, 0.052, 0.165);
+      r.drawMesh(g.sphereLow, '#ff981e', { gloss: 0.45, rim: 0.4, castShadow: false });
+      r.pop();
+    });
+
+    // 2. 独立胖圆深蓝躯干（清晰脖颈收腰，告别一团土豆蛋！）
+    r.push();
+    r.translate(0, 0.43, 0);
+    r.scale(0.43, 0.43, 0.40);
+    r.drawMesh(g.sphere, '#263e59', { gloss: 0.38, rim: 0.72 });
+    r.pop();
+
+    // 3. 饱满凸出的奶油白圆肚皮（最前 z = +0.44，稳稳突出深蓝躯干 +0.40，零穿模！）
+    r.push();
+    r.translate(0, 0.40, 0.14);
+    r.scale(0.33, 0.34, 0.30);
+    r.drawMesh(g.sphere, '#fffef9', { gloss: 0.25, rim: 0.32, castShadow: false });
+    r.pop();
+
+    // 4. 独立圆润 Q 版大脑袋（中心 y=0.90，最前 z=+0.38）
+    r.push();
+    r.translate(0, 0.90, 0.01);
+    r.scale(0.39, 0.35, 0.37);
+    r.drawMesh(g.sphere, '#263e59', { gloss: 0.38, rim: 0.72 });
+    r.pop();
+
+    // 5. 干净无穿模的雪白心形脸盘（整体前凸至 z=+0.425，彻底消除 Z-fighting！）
+    r.push();
+    r.translate(0, 0.855, 0.155);
+    r.scale(0.305, 0.23, 0.27);
+    r.drawMesh(g.sphere, '#fffef9', { gloss: 0.22, rim: 0.25, castShadow: false });
+    r.pop();
+    [-0.11, 0.11].forEach(lx => {
+      r.push();
+      r.translate(lx, 0.935, 0.195);
+      r.scale(0.155, 0.135, 0.21);
+      r.drawMesh(g.sphereLow, '#fffef9', { gloss: 0.22, rim: 0.22, castShadow: false });
+      r.pop();
+    });
+
+    // 6. 水灵大黑眼珠 + 双高光点（位于 z=0.41，完全站在白脸盘外侧！）
+    [-0.14, 0.14].forEach(ex => {
+      r.push();
+      r.translate(ex, 0.905, 0.408);
+      r.scale(0.062, blinking || stunned ? 0.014 : 0.070, 0.044);
+      r.drawMesh(g.sphereLow, '#101824', { gloss: 0.95, rim: 0.25, castShadow: false });
+      r.pop();
+      if (!blinking && !stunned) {
+        r.push();
+        r.translate(ex - 0.02, 0.932, 0.448);
+        r.scale(0.021, 0.021, 0.014);
+        r.drawMesh(g.sphereLow, '#ffffff', { emissive: 0.75, castShadow: false });
+        r.pop();
+        r.push();
+        r.translate(ex + 0.022, 0.885, 0.446);
+        r.scale(0.011, 0.011, 0.01);
+        r.drawMesh(g.sphereLow, '#ffffff', { emissive: 0.65, castShadow: false });
+        r.pop();
+      }
+    });
+
+    // 7. 粉嫩立体腮红（贴合白脸两侧外缘）
+    [-0.22, 0.22].forEach(cx => {
+      r.push();
+      r.translate(cx, 0.825, 0.365);
+      r.scale(0.066, 0.042, 0.042);
+      r.drawMesh(g.sphereLow, '#ff7d9b', { gloss: 0.25, rim: 0.15, castShadow: false });
+      r.pop();
+    });
+
+    // 8. 饱满微笑立体扁橘嘴（上喙 + 下喙，清晰凸出！）
+    r.push();
+    r.translate(0, 0.835, 0.455);
+    r.scale(0.125, 0.056, 0.115);
+    r.drawMesh(g.sphereLow, '#ff981c', { gloss: 0.65, rim: 0.45, castShadow: false });
+    r.pop();
+    r.push();
+    r.translate(0, 0.796, 0.435);
+    r.scale(0.092, 0.036, 0.088);
+    r.drawMesh(g.sphereLow, '#e8760e', { gloss: 0.5, rim: 0.3, castShadow: false });
+    r.pop();
+
+    // 9. 饱满清晰的 3D 绕颈粗毛线围巾 + 胸前飘带
+    r.push();
+    r.translate(0, 0.635, 0.02);
+    r.scale(0.365, 0.32, 0.365);
+    r.drawMesh(g.torusThick, palette.scarf, { color2: palette.stripe, gloss: 0.18, matType: 1, rim: 0.5, castShadow: false });
+    r.pop();
+    r.push();
+    r.translate(0.22, 0.47, 0.375);
+    r.rotZ(-0.22 + Math.sin(state.time * 5 + waddle) * 0.12);
+    r.rotX(0.12);
+    r.scale(0.115, 0.25, 0.065);
+    r.drawMesh(g.rbox, palette.scarf, { color2: palette.stripe, gloss: 0.18, matType: 1, rim: 0.45, castShadow: false });
+    r.pop();
+
+    // 10. 抬高俏皮后倾的粗针织毛线帽（完全高于双眼，绝不挡眼！）
+    r.push();
+    r.translate(0, 1.07, -0.025);
+    r.rotX(-0.18);
+    r.push();
+    r.translate(0, 0.10, 0);
+    r.scale(0.385, 0.33, 0.385);
+    r.drawMesh(g.sphere, palette.hat, { color2: palette.stripe, gloss: 0.16, matType: 1, rim: 0.55 });
+    r.pop();
+    r.push();
+    r.translate(0, 0.03, 0);
+    r.scale(0.36, 0.36, 0.36);
+    r.drawMesh(g.torusThick, palette.stripe, { color2: palette.hat, gloss: 0.15, matType: 1, rim: 0.5, castShadow: false });
+    r.pop();
+    r.push();
+    r.translate(0, 0.45, 0);
+    r.scale(0.13, 0.13, 0.13);
+    r.drawMesh(g.sphereLow, palette.stripe, { gloss: 0.14, matType: 1, rim: 0.6, castShadow: false });
+    r.pop();
+    r.pop();
+
+    // 11. 立体分明的可动 3D 小翅膀（加高边缘光与躯干拉开轮廓，怀抱鱼时双翅前伸合抱！）
+    [-1, 1].forEach(side => {
+      r.push();
+      r.translate(side * 0.40, 0.54, holdingFrontFish ? 0.14 : 0.02);
+      if (holdingFrontFish) {
+        r.rotX(-0.98);
+        r.rotZ(side * -0.42);
+      } else if (carrying) {
+        r.rotZ(side * 2.55);
+      } else if (waveHand && side === 1) {
+        r.rotZ(2.28 + Math.sin(state.time * 7.5) * 0.35);
+      } else {
+        r.rotZ(side * (0.38 + Math.sin(waddle) * 0.15));
+        r.rotX(Math.sin(waddle) * side * 0.25);
+      }
+      r.translate(side * 0.04, -0.15, 0);
+      r.scale(0.105, 0.25, 0.15);
+      r.drawMesh(g.sphereLow, '#2d4766', { gloss: 0.45, rim: 0.85, castShadow: false });
+      r.pop();
+    });
+
+    // 12. 晕眩旋转金色小星珠
+    if (stunned) {
+      for (let i = 0; i < 3; i++) {
+        const a = state.time * 7.5 + i * (Math.PI * 2 / 3);
+        r.push();
+        r.translate(Math.cos(a) * 0.42, 1.66, Math.sin(a) * 0.42);
+        r.scale(0.075, 0.075, 0.075);
+        r.drawMesh(g.sphereLow, '#ffe24d', { gloss: 0.85, emissive: 0.5, castShadow: false });
+        r.pop();
+      }
+    }
+
+    // 封面特写怀抱萌鱼：精准抱在白肚皮前、红围巾之下，绝不挡企鹅整张萌脸！
+    if (holdingFrontFish) {
+      buildFish3D(r, {
+        x: 0.0, y: 0.30 + Math.sin(state.time * 2.8) * 0.025, z: 0.53,
+        rotY: Math.PI, rotZ: 0.10, fish: holdingFrontFish, scale: 0.66
+      });
+    }
+    r.pop();
+  }
+
+  function buildFish3D(r, opts) {
+    const { x, y, z, rotY = 0, rotZ = 0, fish, scale = 1.0 } = opts;
+    const g = r.geo;
+    const fs = fish.scale * scale * 0.72;
+    const wag = Math.sin(fish.wiggle) * 0.36;
+
+    r.push();
+    r.translate(x, y, z);
+    r.rotY(rotY);
+    r.rotZ(rotZ);
+    r.scale(fs, fs, fs);
+
+    // 1. 高饱和肥美圆嘴 3D 鱼身
+    r.drawMesh(g.fishBody, fish.color, { color2: fish.belly, gloss: 0.75, matType: 4, rim: 0.65 });
+
+    // 2. 平滑圆润双叶蓬松 3D 燕尾
+    r.push();
+    r.translate(-0.62, 0, 0);
+    r.rotY(wag);
+    [1, -1].forEach(leaf => {
+      r.push();
+      r.rotZ(leaf * 0.46);
+      r.translate(-0.24, leaf * 0.06, 0);
+      r.scale(0.28, 0.135, 0.055);
+      r.drawMesh(g.sphereLow, fish.fin, { gloss: 0.55, rim: 0.55, castShadow: false });
+      r.pop();
+    });
+    r.pop();
+
+    // 3. 圆润立体背鳍
+    r.push();
+    r.translate(-0.04, 0.35, 0);
+    r.rotZ(0.32);
+    r.scale(0.25, 0.145, 0.055);
+    r.drawMesh(g.sphereLow, fish.fin, { gloss: 0.55, rim: 0.5, castShadow: false });
+    r.pop();
+
+    // 4. 左右摇动小胸鳍
+    [-1, 1].forEach(side => {
+      r.push();
+      r.translate(0.06, -0.09, side * 0.24);
+      r.rotY(side * (0.45 + Math.sin(fish.wiggle) * 0.2));
+      r.rotX(side * 0.35);
+      r.scale(0.18, 0.095, 0.045);
+      r.drawMesh(g.sphereLow, fish.fin, { gloss: 0.55, rim: 0.45, castShadow: false });
+      r.pop();
+    });
+
+    // 5. 超萌 3D 大圆眼睛 + 亮黑瞳孔 + 高光 + 淡粉小腮红（贴合饱满圆鱼头外缘）
+    [-1, 1].forEach(side => {
+      r.push();
+      r.translate(0.28, 0.085, side * 0.185);
+      r.scale(0.118, 0.118, 0.082);
+      r.drawMesh(g.sphereLow, '#ffffff', { gloss: 0.85, rim: 0.25, castShadow: false });
+      r.pop();
+      r.push();
+      r.translate(0.315, 0.09, side * 0.245);
+      r.scale(0.064, 0.064, 0.046);
+      r.drawMesh(g.sphereLow, '#111a28', { gloss: 0.95, rim: 0.2, castShadow: false });
+      r.pop();
+      r.push();
+      r.translate(0.295, 0.12, side * 0.282);
+      r.scale(0.022, 0.022, 0.015);
+      r.drawMesh(g.sphereLow, '#ffffff', { emissive: 0.7, castShadow: false });
+      r.pop();
+      r.push();
+      r.translate(0.22, -0.045, side * 0.238);
+      r.scale(0.065, 0.038, 0.03);
+      r.drawMesh(g.sphereLow, '#ff6d8a', { gloss: 0.2, castShadow: false });
+      r.pop();
+    });
+
+    // 6. 金鱼王 3D 黄金皇冠 + 红宝石顶珠
+    if (fish.crown) {
+      r.push();
+      r.translate(0.12, 0.34, 0);
+      r.rotZ(-0.18);
+      r.drawMesh(g.crown, '#ffd336', { gloss: 0.92, rim: 0.8, emissive: 0.14, castShadow: false });
+      r.push();
+      r.translate(0, 0.16, 0.22);
+      r.scale(0.055, 0.055, 0.055);
+      r.drawMesh(g.sphereLow, '#ff3d4e', { gloss: 0.95, emissive: 0.3, castShadow: false });
+      r.pop();
+      r.pop();
+    }
+    r.pop();
+  }
+
+  function buildSeal3D(r, seal) {
+    const g = r.geo;
+    r.push();
+    r.translate(seal.x, 0.02, seal.z);
+    r.rotY(Math.PI * 0.5 - seal.facing);
+    const wiggle = Math.sin(seal.wobble) * 0.08;
+    r.rotZ(wiggle);
+
+    r.push(); r.translate(0, 0.27, -0.05); r.scale(0.42, 0.29, 0.62); r.drawMesh(g.sphere, '#829eb8', { gloss: 0.58, rim: 0.65 }); r.pop();
+    r.push(); r.translate(0, 0.18, 0.05); r.scale(0.34, 0.18, 0.48); r.drawMesh(g.sphereLow, '#d4e5f2', { gloss: 0.3, rim: 0.3, castShadow: false }); r.pop();
+    r.push(); r.translate(0, 0.44, 0.44); r.scale(0.28, 0.26, 0.28); r.drawMesh(g.sphere, '#8ba7c2', { gloss: 0.58, rim: 0.65 }); r.pop();
+    [-0.085, 0.085].forEach(mx => { r.push(); r.translate(mx, 0.37, 0.67); r.scale(0.105, 0.085, 0.09); r.drawMesh(g.sphereLow, '#e8f2fa', { gloss: 0.3, castShadow: false }); r.pop(); });
+    r.push(); r.translate(0, 0.43, 0.73); r.scale(0.052, 0.04, 0.045); r.drawMesh(g.sphereLow, '#142233', { gloss: 0.9, castShadow: false }); r.pop();
+    [-0.13, 0.13].forEach(ex => {
+      r.push(); r.translate(ex, 0.51, 0.65); r.scale(0.05, 0.05, 0.038); r.drawMesh(g.sphereLow, '#111c29', { gloss: 0.95, castShadow: false }); r.pop();
+      r.push(); r.translate(ex - 0.015, 0.528, 0.682); r.scale(0.016, 0.016, 0.012); r.drawMesh(g.sphereLow, '#ffffff', { emissive: 0.7, castShadow: false }); r.pop();
+    });
+    [-1, 1].forEach(side => { r.push(); r.translate(side * 0.38, 0.14, 0.18); r.rotY(side * (0.4 + Math.sin(seal.wobble) * 0.22)); r.scale(0.22, 0.055, 0.13); r.drawMesh(g.sphereLow, '#68839e', { gloss: 0.5, rim: 0.45, castShadow: false }); r.pop(); });
+    [-0.12, 0.12].forEach((tx, idx) => { r.push(); r.translate(tx, 0.16, -0.66); r.rotY((idx === 0 ? 0.32 : -0.32) + wiggle * 2.0); r.scale(0.11, 0.055, 0.22); r.drawMesh(g.sphereLow, '#68839e', { gloss: 0.5, castShadow: false }); r.pop(); });
+    r.pop();
+  }
+
+  function buildIcePlatform3D(r, pl) {
+    const thick = pl.kind === 'ice' ? 0.56 : 0.64;
+    r.push();
+    r.translate(pl.x, -thick * 0.5, pl.z);
+    r.scale(pl.w, thick, pl.d);
+    r.drawMesh(r.geo.iceFloe, '#f7fdff', { color2: '#5cbfe8', gloss: 0.45, matType: 2, rim: 0.6, castShadow: false });
+    r.pop();
+  }
+
+  function buildBridge3D(r, pl) {
+    const g = r.geo;
+    const horiz = pl.w > pl.d * 1.4;
+    [-0.4, 0.4].forEach(off => {
+      r.push();
+      if (horiz) { r.translate(pl.x, -0.14, pl.z + off * pl.d); r.scale(pl.w * 0.98, 0.14, 0.18); }
+      else       { r.translate(pl.x + off * pl.w, -0.14, pl.z); r.scale(0.18, 0.14, pl.d * 0.98); }
+      r.drawMesh(g.box, '#7c4c27', { gloss: 0.2, matType: 3, rim: 0.25, castShadow: false });
+      r.pop();
+    });
+    const pxList = horiz ? [-0.42, -0.14, 0.14, 0.42] : [-0.4, 0.4];
+    const pzList = horiz ? [-0.42, 0.42] : [-0.4, 0.4];
+    for (const fx of pxList) {
+      for (const fz of pzList) {
+        r.push(); r.translate(pl.x + fx * pl.w, -0.42, pl.z + fz * pl.d); r.scale(0.14, 0.95, 0.14);
+        r.drawMesh(g.cyl, '#693f1f', { gloss: 0.2, matType: 3, castShadow: false }); r.pop();
+      }
+    }
+    const plankCount = horiz ? Math.max(7, Math.round(pl.w * 1.7)) : Math.max(5, Math.round(pl.d * 2.0));
+    const shades = ['#d9995a', '#cc8a4c', '#e2a568', '#c48345'];
+    for (let i = 0; i < plankCount; i++) {
+      const t = (i + 0.5) / plankCount - 0.5;
+      r.push();
+      if (horiz) { r.translate(pl.x + t * pl.w, -0.02 + (i % 2) * 0.008, pl.z); r.scale((pl.w / plankCount) * 0.88, 0.13, pl.d * 0.99); }
+      else       { r.translate(pl.x, -0.02 + (i % 2) * 0.008, pl.z + t * pl.d); r.scale(pl.w * 0.99, 0.13, (pl.d / plankCount) * 0.88); }
+      r.drawMesh(g.rbox, shades[i % shades.length], { gloss: 0.24, matType: 3, rim: 0.35, castShadow: false });
+      r.pop();
+    }
+  }
+
+  function buildFishingBoat3D(r, x, y, z, scale = 1.0, rotY = 0, isAurora = false, celebrate = 0) {
+    const g = r.geo;
+    const bob = Math.sin(state.time * 2.3 + x) * 0.055 + (celebrate > 0 ? Math.sin(celebrate * 24) * 0.16 : 0);
+    const roll = Math.sin(state.time * 1.7 + z) * 0.035;
+
+    // 紧贴船体水线且随船转向的动态白色碎浪泡环（让红船自然浮在海面浪花里！）
+    const wakePulse = 1.0 + Math.sin(state.time * 3.1 + x) * 0.04;
+    r.push();
+    r.translate(x, -0.155, z);
+    r.rotY(rotY);
+    r.translate(0.05 * scale, 0, 0);
+    r.scale(scale * 1.62 * wakePulse, 0.14, scale * 0.82 * wakePulse);
+    r.drawMesh(g.torusThin, isAurora ? '#9ee8ff' : '#f5fdff', { gloss: 0.12, emissive: isAurora ? 0.22 : 0.14, castShadow: false });
+    r.pop();
+
+    r.push();
+    r.translate(x, y + bob, z);
+    r.rotY(rotY); r.rotX(roll); r.scale(scale, scale, scale);
+
+    r.push(); r.translate(0, 0.36, 0); r.drawMesh(g.boatHull, '#e84935', { gloss: 0.52, rim: 0.58 }); r.pop();
+    r.push(); r.translate(0, 0.48, 0); r.scale(1.03, 0.32, 1.03); r.drawMesh(g.boatHull, '#ffffff', { gloss: 0.45, rim: 0.5, castShadow: false }); r.pop();
+    r.push(); r.translate(-0.18, 0.92, 0); r.scale(1.32, 0.92, 1.08); r.drawMesh(g.rbox, '#fff8ec', { gloss: 0.35, rim: 0.45 }); r.pop();
+    r.push(); r.translate(-0.16, 0.98, 0); r.scale(1.36, 0.38, 0.84); r.drawMesh(g.box, isAurora ? '#ffe67d' : '#40c2f5', { gloss: 0.9, emissive: isAurora ? 0.55 : 0.1, castShadow: false }); r.pop();
+    r.push(); r.translate(-0.18, 0.98, 0); r.scale(0.95, 0.38, 1.12); r.drawMesh(g.box, isAurora ? '#ffe67d' : '#40c2f5', { gloss: 0.9, emissive: isAurora ? 0.55 : 0.1, castShadow: false }); r.pop();
+    r.push(); r.translate(-0.18, 1.44, 0); r.scale(1.48, 0.18, 1.24); r.drawMesh(g.rbox, '#e84935', { gloss: 0.48, rim: 0.55, castShadow: false }); r.pop();
+    r.push(); r.translate(-0.56, 1.72, 0); r.scale(0.18, 0.52, 0.18); r.drawMesh(g.cyl, '#ffb92c', { gloss: 0.5, rim: 0.5, castShadow: false }); r.pop();
+    // 蓬松错落的 3D 烟云簇
+    for (let k = 0; k < 3; k++) {
+      const p = (state.time * 0.48 + k * 0.33) % 1;
+      const sc = (0.12 + p * 0.14) * (1 - p * 0.25);
+      const sx = -0.58 - p * 0.75, sy = 2.08 + p * 0.85, sz = Math.sin(p * 5 + k * 2) * 0.16;
+      r.push(); r.translate(sx, sy, sz); r.scale(sc * 1.15, sc * 0.9, sc); r.drawMesh(g.sphereLow, '#ffffff', { gloss: 0.08, rim: 0.3, castShadow: false }); r.pop();
+      r.push(); r.translate(sx + sc * 0.55, sy + sc * 0.2, sz + sc * 0.2); r.scale(sc * 0.72, sc * 0.68, sc * 0.72); r.drawMesh(g.sphereLow, '#f0f8ff', { gloss: 0.08, castShadow: false }); r.pop();
+    }
+    r.push(); r.translate(0.92, 1.05, 0); r.scale(0.05, 1.35, 0.05); r.drawMesh(g.cyl, '#7d4d27', { gloss: 0.25, castShadow: false }); r.pop();
+    const flagPalette = ['#ff5b45', '#ffd230', '#38d3a8', '#3da9fc'];
+    for (let i = 0; i < 4; i++) {
+      const t = (i + 1) / 5;
+      r.push(); r.translate(0.92 - t * 1.1, 1.66 - t * 0.22 - Math.sin(t * Math.PI) * 0.16, 0); r.rotZ(Math.PI); r.scale(0.11, 0.20, 0.04);
+      r.drawMesh(g.cone, flagPalette[i % flagPalette.length], { gloss: 0.3, castShadow: false }); r.pop();
+    }
+    // 清晰外挂在白色船舷上的红白救生圈
+    r.push(); r.translate(0.45, 0.45, 0.78); r.rotX(Math.PI * 0.5); r.scale(0.20, 0.20, 0.20);
+    r.drawMesh(g.torusThick, '#ff4d38', { color2: '#ffffff', gloss: 0.45, matType: 5, castShadow: false }); r.pop();
+    r.pop();
+  }
+
+  function buildLighthouse3D(r, x, y, z, scale = 1.0, isAurora = false) {
+    const g = r.geo;
+    r.push();
+    r.translate(x, y, z);
+    r.scale(scale, scale, scale);
+    r.push(); r.translate(0, -0.05, 0); r.scale(2.1, 0.52, 2.1); r.drawMesh(g.iceFloe, '#f5fcff', { color2: '#63c4ed', matType: 2, gloss: 0.35, castShadow: false }); r.pop();
+    r.push(); r.translate(0, 1.38, 0); r.scale(0.68, 2.55, 0.68); r.drawMesh(g.taperCyl, '#ff4a36', { color2: '#ffffff', matType: 5, gloss: 0.4, rim: 0.55 }); r.pop();
+    r.push(); r.translate(0, 0.48, 0.64); r.scale(0.24, 0.44, 0.12); r.drawMesh(g.box, '#244b75', { gloss: 0.5, castShadow: false }); r.pop();
+    r.push(); r.translate(0, 1.55, 0.50); r.scale(0.22, 0.26, 0.12); r.drawMesh(g.box, '#ffe573', { gloss: 0.85, emissive: 0.45, castShadow: false }); r.pop();
+    r.push(); r.translate(0, 2.64, 0); r.scale(0.64, 0.16, 0.64); r.drawMesh(g.cyl, '#1f4166', { gloss: 0.45, castShadow: false }); r.pop();
+    r.push(); r.translate(0, 2.86, 0); r.scale(0.58, 0.15, 0.58); r.drawMesh(g.torusThin, '#1f4166', { gloss: 0.45, castShadow: false }); r.pop();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      r.push(); r.translate(Math.cos(a) * 0.58, 2.75, Math.sin(a) * 0.58); r.scale(0.035, 0.24, 0.035); r.drawMesh(g.box, '#1f4166', { castShadow: false }); r.pop();
+    }
+    r.push(); r.translate(0, 3.00, 0); r.scale(0.39, 0.56, 0.39); r.drawMesh(g.cyl, '#fff08a', { gloss: 0.95, emissive: isAurora ? 0.85 : 0.55, castShadow: false }); r.pop();
+    r.push(); r.translate(0, 3.55, 0); r.scale(0.56, 0.68, 0.56); r.drawMesh(g.cone, '#e84634', { gloss: 0.5, rim: 0.55, castShadow: false }); r.pop();
+    r.push(); r.translate(0, 3.94, 0); r.scale(0.09, 0.09, 0.09); r.drawMesh(g.sphereLow, '#ffd645', { gloss: 0.9, emissive: 0.35, castShadow: false }); r.pop();
+    r.pop();
+  }
+
+  // 带立体深木框包边与交叉加固木条的精致港口货箱（轻量 12 面木条，高颜低耗！）
+  function buildCrate3D(r, x, y, z, s = 0.65, rotY = 0) {
+    const g = r.geo;
+    r.push();
+    r.translate(x, y + s * 0.5, z);
+    r.rotY(rotY);
+    r.scale(s, s, s);
+    r.push(); r.scale(0.90, 0.90, 0.90); r.drawMesh(g.rbox, '#e2a866', { gloss: 0.22, matType: 3, rim: 0.3 }); r.pop();
+    const frameC = '#9c602e';
+    [-0.44, 0.44].forEach(a => [-0.44, 0.44].forEach(b => {
+      r.push(); r.translate(a, 0, b); r.scale(0.14, 1.0, 0.14); r.drawMesh(g.box, frameC, { gloss: 0.24, castShadow: false }); r.pop();
+      r.push(); r.translate(0, a, b); r.scale(1.0, 0.14, 0.14); r.drawMesh(g.box, frameC, { gloss: 0.24, castShadow: false }); r.pop();
+      r.push(); r.translate(b, a, 0); r.scale(0.14, 0.14, 1.0); r.drawMesh(g.box, frameC, { gloss: 0.24, castShadow: false }); r.pop();
+    }));
+    [-0.45, 0.45].forEach(fz => {
+      r.push(); r.translate(0, 0, fz); r.rotZ(0.78); r.scale(1.02, 0.11, 0.08); r.drawMesh(g.box, '#b06f39', { gloss: 0.22, castShadow: false }); r.pop();
+    });
+    r.pop();
+  }
+
+  function buildDockStall3D(r, x, y, z) {
+    const g = r.geo;
+    r.push();
+    r.translate(x, y, z);
+    r.push();
+    r.translate(0, 0.26, 0);
+    r.scale(1.45, 0.52, 0.72);
+    r.drawMesh(g.rbox, '#c98749', { gloss: 0.22, matType: 3 });
+    r.pop();
+    [-0.64, 0.64].forEach(px => [-0.28, 0.28].forEach(pz => {
+      r.push();
+      r.translate(px, 0.72, pz);
+      r.scale(0.06, 0.95, 0.06);
+      r.drawMesh(g.box, '#875126', { gloss: 0.2, castShadow: false });
+      r.pop();
+    }));
+    r.push();
+    r.translate(0, 1.18, 0.03);
+    r.rotX(0.24);
+    r.scale(1.66, 0.13, 0.96);
+    r.drawMesh(g.rbox, '#ff543d', { color2: '#ffffff', matType: 5, gloss: 0.28, rim: 0.45 });
+    r.pop();
+    r.pop();
+  }
+
+  function buildWhale3D(r, wh, isAurora) {
+    const g = r.geo;
+    const zPos = wh.z + Math.sin(state.time * wh.speed + wh.phase) * 1.35;
+    const yPos = -0.22 + Math.sin(state.time * 1.5 + wh.phase) * 0.06;
+    const dir = Math.cos(state.time * wh.speed + wh.phase) >= 0 ? 0 : Math.PI;
+    const bodyCol = isAurora ? '#2e64a0' : '#2c7eb0';
+    const finCol  = isAurora ? '#214d7e' : '#20638c';
+    r.push();
+    r.translate(wh.x, yPos, zPos);
+    r.rotY(dir);
+    // 胖圆流线鲸身 + 奶油蓝肚皮
+    r.push();
+    r.scale(0.58, 0.46, 1.18);
+    r.drawMesh(g.sphere, bodyCol, { gloss: 0.72, rim: 0.7, castShadow: false });
+    r.pop();
+    r.push();
+    r.translate(0, -0.08, 0.25);
+    r.scale(0.46, 0.30, 0.88);
+    r.drawMesh(g.sphereLow, '#cfe9fa', { gloss: 0.35, castShadow: false });
+    r.pop();
+    // 可爱左右胸鳍 + 背鳍 + 摇摆尾鳍
+    [-1, 1].forEach(side => {
+      r.push();
+      r.translate(side * 0.56, 0.02, 0.22);
+      r.rotY(side * (0.35 + Math.sin(state.time * 2.4 + wh.phase) * 0.16));
+      r.scale(0.32, 0.07, 0.18);
+      r.drawMesh(g.sphereLow, finCol, { gloss: 0.65, castShadow: false });
+      r.pop();
+      // 水灵小鲸眼 + 高光
+      r.push();
+      r.translate(side * 0.42, 0.16, 0.72);
+      r.scale(0.085, 0.085, 0.065);
+      r.drawMesh(g.sphereLow, '#101b29', { gloss: 0.95, castShadow: false });
+      r.pop();
+      r.push();
+      r.translate(side * 0.465, 0.20, 0.76);
+      r.scale(0.03, 0.03, 0.025);
+      r.drawMesh(g.sphereLow, '#ffffff', { emissive: 0.75, castShadow: false });
+      r.pop();
+    });
+    r.push();
+    r.translate(0, 0.44, -0.15);
+    r.rotX(-0.35);
+    r.scale(0.10, 0.30, 0.20);
+    r.drawMesh(g.sphereLow, finCol, { gloss: 0.65, castShadow: false });
+    r.pop();
+    r.push();
+    r.translate(0, 0.08, -1.18);
+    r.rotX(Math.sin(state.time * 2.8 + wh.phase) * 0.28);
+    r.scale(0.68, 0.07, 0.30);
+    r.drawMesh(g.sphereLow, bodyCol, { gloss: 0.65, castShadow: false });
+    r.pop();
+    // 周期性 Q 萌喷水柱（三颗白色弧线水珠）
+    const spPhase = (state.time * 0.42 + wh.phase * 0.3) % 1;
+    if (spPhase < 0.45) {
+      const p = spPhase / 0.45;
+      const h = Math.sin(p * Math.PI) * 0.85;
+      [-0.22, 0, 0.22].forEach((sx, k) => {
+        const sc = (0.09 + p * 0.05) * (1 - p * 0.35);
+        r.push();
+        r.translate(sx * p * 1.4, 0.46 + h + (k === 1 ? 0.14 : 0), 0.42);
+        r.scale(sc, sc, sc);
+        r.drawMesh(g.sphereLow, '#effaff', { emissive: 0.25, castShadow: false });
+        r.pop();
+      });
+    }
+    r.pop();
+  }
+
+  function buildBuoy3D(r, b, isAurora) {
+    const g = r.geo;
+    const sway = Math.sin(state.time * 2.3 + b.p) * 0.2;
+    r.push();
+    r.translate(b.x, -0.08 + Math.sin(state.time * 2.1 + b.p) * 0.04, b.z);
+    r.rotZ(sway);
+    r.push();
+    r.scale(0.24, 0.26, 0.24);
+    r.drawMesh(g.sphereLow, '#ff523d', { color2: '#ffffff', matType: 5, gloss: 0.55, castShadow: false });
+    r.pop();
+    r.push();
+    r.translate(0, 0.32, 0);
+    r.scale(0.035, 0.42, 0.035);
+    r.drawMesh(g.box, '#203b5c', { gloss: 0.4, castShadow: false });
+    r.pop();
+    r.push();
+    r.translate(0, 0.54, 0);
+    r.scale(0.08, 0.08, 0.08);
+    r.drawMesh(g.sphereLow, isAurora ? '#6ef7ff' : '#ffe359', { emissive: 0.75, castShadow: false });
+    r.pop();
+    r.pop();
+  }
+
+  /* ============================================================================
+   * 5. 音效引擎（纯 WebAudio 合成）
+   * ============================================================================ */
   class SoundEngine {
     constructor() { this.ctx = null; this.enabled = true; this.bgmTimer = null; this.bgmStep = 0; this.mode = 'title'; }
     unlock() {
@@ -492,28 +2199,18 @@
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       this.startBgm();
     }
-    toggle() {
-      this.enabled = !this.enabled;
-      if (!this.enabled) this.stopBgm(); else this.unlock();
-      return this.enabled;
-    }
+    toggle() { this.enabled = !this.enabled; if (!this.enabled) this.stopBgm(); else this.unlock(); return this.enabled; }
     tone(freq, dur, type = 'sine', vol = 0.14, freqEnd = null, delay = 0) {
       if (!this.enabled || !this.ctx) return;
-      const t0 = this.ctx.currentTime + delay;
-      const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+      const t0 = this.ctx.currentTime + delay, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
       osc.type = type; osc.frequency.setValueAtTime(freq, t0);
       if (freqEnd !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), t0 + dur);
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      osc.connect(gain); gain.connect(this.ctx.destination);
-      osc.start(t0); osc.stop(t0 + dur + 0.02);
+      gain.gain.setValueAtTime(0.0001, t0); gain.gain.linearRampToValueAtTime(vol, t0 + 0.012); gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain); gain.connect(this.ctx.destination); osc.start(t0); osc.stop(t0 + dur + 0.02);
     }
     noise(dur, vol = 0.08, filterFreq = 900) {
       if (!this.enabled || !this.ctx) return;
-      const bufSize = Math.floor(this.ctx.sampleRate * dur);
-      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
-      const data = buf.getChannelData(0);
+      const bufSize = Math.floor(this.ctx.sampleRate * dur), buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate), data = buf.getChannelData(0);
       for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
       const src = this.ctx.createBufferSource(); src.buffer = buf;
       const filter = this.ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = filterFreq;
@@ -538,8 +2235,7 @@
       this.tone(base, 0.11, 'triangle', 0.16); this.tone(base * 1.25, 0.11, 'triangle', 0.15, null, 0.07); this.tone(base * 1.5, 0.22, 'sine', 0.17, null, 0.14);
     }
     playVictory() {
-      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5], times = [0, 0.1, 0.2, 0.32, 0.48, 0.6];
-      notes.forEach((n, i) => this.tone(n, 0.24, 'triangle', 0.16, null, times[i]));
+      [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((n, i) => this.tone(n, 0.24, 'triangle', 0.16, null, [0,0.1,0.2,0.32,0.48,0.6][i]));
     }
     playWindGust() { this.noise(0.55, 0.06, 520); }
     startBgm() {
@@ -548,9 +2244,9 @@
       const bass = [261.63, 0, 196, 0, 220, 0, 196, 0, 174.61, 0, 196, 0, 261.63, 0, 196, 0];
       this.bgmTimer = setInterval(() => {
         if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
-        const idx = this.bgmStep % melody.length, volScale = this.mode === 'playing' ? 0.042 : 0.028;
-        if (melody[idx]) this.tone(melody[idx], 0.18, 'triangle', volScale);
-        if (bass[idx]) this.tone(bass[idx], 0.22, 'sine', volScale * 0.85);
+        const idx = this.bgmStep % melody.length, vs = this.mode === 'playing' ? 0.04 : 0.026;
+        if (melody[idx]) this.tone(melody[idx], 0.18, 'triangle', vs);
+        if (bass[idx]) this.tone(bass[idx], 0.22, 'sine', vs * 0.85);
         this.bgmStep++;
       }, 220);
     }
@@ -558,32 +2254,34 @@
   }
   const sfx = new SoundEngine();
 
-  /* 2. 配色、鱼类与 3 张特色地图 */
+  /* ============================================================================
+   * 6. 游戏配置、3 张经典海域地图与状态管理
+   * ============================================================================ */
   const PALETTES = [
-    { id: 'red', name: '暖橘红', hat: '#ff5d3a', hatDark: '#d23b1d', scarf: '#ff7048', stripe: '#fff4e6' },
-    { id: 'green', name: '薄荷绿', hat: '#28be96', hatDark: '#178f6f', scarf: '#37d3a8', stripe: '#e8fff7' },
-    { id: 'purple', name: '香芋紫', hat: '#8e5ce8', hatDark: '#673ab7', scarf: '#a476f6', stripe: '#f5eeff' },
-    { id: 'blue', name: '天空蓝', hat: '#2b8ef2', hatDark: '#1668c4', scarf: '#46a4ff', stripe: '#ebf6ff' },
-    { id: 'gold', name: '柠檬黄', hat: '#f5b316', hatDark: '#c98906', scarf: '#ffc83d', stripe: '#fffbe6' },
-    { id: 'pink', name: '樱花粉', hat: '#f2649a', hatDark: '#c73e73', scarf: '#ff82b1', stripe: '#fff0f6' }
+    { id: 'red', name: '暖橘红', hat: '#ff5d3a', scarf: '#ff6f47', stripe: '#fff7ed' },
+    { id: 'green', name: '薄荷绿', hat: '#25be96', scarf: '#33d4a8', stripe: '#ebfff8' },
+    { id: 'purple', name: '香芋紫', hat: '#8d5ce8', scarf: '#a375f6', stripe: '#f6f0ff' },
+    { id: 'blue', name: '天空蓝', hat: '#298ef2', scarf: '#46a5ff', stripe: '#eef7ff' },
+    { id: 'gold', name: '柠檬黄', hat: '#f5b216', scarf: '#ffc83d', stripe: '#fffce8' },
+    { id: 'pink', name: '樱花粉', hat: '#f2649a', scarf: '#ff82b1', stripe: '#fff0f6' }
   ];
 
   const FISH_TYPES = {
-    red:  { name: '小红鱼', points: 1, weight: 0.14, color: '#ff5d47', belly: '#ffe3cc', fin: '#ffb454', scale: 0.92, crown: false, heavy: false },
-    blue: { name: '大青花', points: 2, weight: 0.26, color: '#2b86d6', belly: '#dcefff', fin: '#61c2ff', scale: 1.12, crown: false, heavy: false },
-    king: { name: '金鱼王', points: 3, weight: 0.45, color: '#ff9d1c', belly: '#fff2b8', fin: '#ffd13b', scale: 1.44, crown: true,  heavy: true  },
-    pink: { name: '红鲷鱼', points: 1, weight: 0.14, color: '#ff6e54', belly: '#ffe9d6', fin: '#ffba52', scale: 0.96, crown: false, heavy: false }
+    red:  { name: '小红鱼', points: 1, weight: 0.14, color: '#ff4824', belly: '#ffe4cc', fin: '#ffb029', scale: 0.96, crown: false, heavy: false },
+    blue: { name: '大青花', points: 2, weight: 0.26, color: '#1c78dc', belly: '#dff2ff', fin: '#48b8ff', scale: 1.15, crown: false, heavy: false },
+    king: { name: '金鱼王', points: 3, weight: 0.45, color: '#ff8c00', belly: '#fff2b2', fin: '#ffd024', scale: 1.48, crown: true,  heavy: true  },
+    pink: { name: '红鲷鱼', points: 1, weight: 0.14, color: '#ff5940', belly: '#ffe8d6', fin: '#ffb43b', scale: 0.98, crown: false, heavy: false }
   };
 
   const MAPS = [
     {
       id: 'harbor', tag: '01 新手渔港', name: '浮冰渔港', tip: '从浮冰上跳过去，避开打滑的海豹',
       theme: 'day', duration: 150, goalSolo: 6, goalCoop: 15, wind: false,
-      shipZone: { x: 0, z: 1.28, r: 1.25 }, spawnPoints: [-2.6, -0.85, 0.85, 2.6],
+      shipZone: { x: 0, z: 1.35, r: 1.25 }, spawnPoints: [-2.6, -0.85, 0.85, 2.6],
       fishSlots: [{ x: -3.2, z: 9.75, type: 'red' }, { x: -1.1, z: 9.75, type: 'blue' }, { x: 1.15, z: 9.75, type: 'king' }, { x: 3.2, z: 9.75, type: 'pink' }],
       platforms: [
-        { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.4, d: 2.35, ampX: 0, speed: 0, phase: 0 },
-        { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 9.2, d: 2.35, ampX: 0, speed: 0, phase: 0 },
+        { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.4, d: 2.4, ampX: 0, speed: 0, phase: 0 },
+        { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 9.2, d: 2.4, ampX: 0, speed: 0, phase: 0 },
         { id: 'u1', kind: 'ice',    x: -3.25, z: 4.15, w: 2.75, d: 2.15, ampX: 0.35, speed: 0.65, phase: 0.4 },
         { id: 'u2', kind: 'ice',    x:  0.25, z: 4.05, w: 2.85, d: 2.1,  ampX: 0.32, speed: 0.75, phase: 2.0 },
         { id: 'u3', kind: 'bridge', x:  3.85, z: 4.3,  w: 2.45, d: 2.25, ampX: 0,    speed: 0,    phase: 0 },
@@ -596,11 +2294,11 @@
     {
       id: 'springboard', tag: '02 潮流跳板', name: '跳板湾', tip: '看准浮冰靠岸的时机，木桥上容易刹车',
       theme: 'day', duration: 165, goalSolo: 7, goalCoop: 16, wind: false,
-      shipZone: { x: 0, z: 1.28, r: 1.25 }, spawnPoints: [-2.4, -0.8, 0.8, 2.4],
+      shipZone: { x: 0, z: 1.35, r: 1.25 }, spawnPoints: [-2.4, -0.8, 0.8, 2.4],
       fishSlots: [{ x: -3.1, z: 9.75, type: 'red' }, { x: -1.0, z: 9.75, type: 'blue' }, { x: 1.1, z: 9.75, type: 'king' }, { x: 3.1, z: 9.75, type: 'pink' }],
       platforms: [
-        { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.2, d: 2.3, ampX: 0, speed: 0, phase: 0 },
-        { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 8.8, d: 2.35, ampX: 0, speed: 0, phase: 0 },
+        { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.2, d: 2.35, ampX: 0, speed: 0, phase: 0 },
+        { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 8.8, d: 2.4, ampX: 0, speed: 0, phase: 0 },
         { id: 's_u1', kind: 'ice', x: -2.45, z: 3.7, w: 2.9, d: 1.85, ampX: 0.85, speed: 0.72, phase: 0 },
         { id: 's_u2', kind: 'ice', x:  2.45, z: 3.7, w: 2.9, d: 1.85, ampX: 0.85, speed: 0.72, phase: Math.PI },
         { id: 's_mid', kind: 'bridge', x: 0, z: 5.75, w: 8.8, d: 1.75, ampX: 0, speed: 0, phase: 0 },
@@ -612,11 +2310,11 @@
     {
       id: 'aurora', tag: '03 极夜风暴', name: '极光海峡', tip: '留心横风，结伴抬鱼更抗风',
       theme: 'aurora', duration: 180, goalSolo: 8, goalCoop: 18, wind: true,
-      shipZone: { x: 0, z: 1.28, r: 1.25 }, spawnPoints: [-2.5, -0.85, 0.85, 2.5],
+      shipZone: { x: 0, z: 1.35, r: 1.25 }, spawnPoints: [-2.5, -0.85, 0.85, 2.5],
       fishSlots: [{ x: -3.2, z: 9.75, type: 'red' }, { x: -1.05, z: 9.75, type: 'blue' }, { x: 1.15, z: 9.75, type: 'king' }, { x: 3.2, z: 9.75, type: 'pink' }],
       platforms: [
-        { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.4, d: 2.35, ampX: 0, speed: 0, phase: 0 },
-        { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 9.2, d: 2.35, ampX: 0, speed: 0, phase: 0 },
+        { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.4, d: 2.4, ampX: 0, speed: 0, phase: 0 },
+        { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 9.2, d: 2.4, ampX: 0, speed: 0, phase: 0 },
         { id: 'a_u1', kind: 'bridge', x: -3.45, z: 4.1, w: 2.2, d: 2.3, ampX: 0, speed: 0, phase: 0 },
         { id: 'a_u2', kind: 'ice',    x:  0.0,  z: 4.1, w: 3.1, d: 2.2, ampX: 0.45, speed: 0.68, phase: 0.6 },
         { id: 'a_u3', kind: 'bridge', x:  3.45, z: 4.1, w: 2.2, d: 2.3, ampX: 0, speed: 0, phase: 0 },
@@ -628,59 +2326,11 @@
     }
   ];
 
-  /* 3. 真 3D 透视相机 */
-  class Camera3D {
-    constructor() {
-      this.pos = { x: 0, y: 12.6, z: 16.9 }; this.target = { x: 0, y: 0, z: 5.55 };
-      this.fovDeg = 40; this.width = 1280; this.height = 720; this.shakeTime = 0; this.shakeMag = 0;
-      this.updateBasis();
-    }
-    resize(w, h) {
-      this.width = w; this.height = h;
-      const aspect = w / Math.max(1, h), extra = aspect < 1.35 ? (1.35 - aspect) * 6.2 : 0;
-      this.pos.y = 12.4 + extra * 0.72; this.pos.z = 16.6 + extra * 0.85;
-      this.updateBasis();
-    }
-    shake(mag = 0.22, dur = 0.22) { this.shakeMag = Math.max(this.shakeMag, mag); this.shakeTime = Math.max(this.shakeTime, dur); }
-    update(dt) { if (this.shakeTime > 0) { this.shakeTime = Math.max(0, this.shakeTime - dt); if (!this.shakeTime) this.shakeMag = 0; } }
-    updateBasis() {
-      const fx = this.target.x - this.pos.x, fy = this.target.y - this.pos.y, fz = this.target.z - this.pos.z;
-      const fl = Math.hypot(fx, fy, fz);
-      this.fwd = { x: fx / fl, y: fy / fl, z: fz / fl };
-      const rx = -this.fwd.z, rz = this.fwd.x, rl = Math.hypot(rx, rz) || 1;
-      this.right = { x: rx / rl, y: 0, z: rz / rl };
-      this.up = {
-        x: -this.right.z * this.fwd.y,
-        y: this.right.z * this.fwd.x - this.right.x * this.fwd.z,
-        z: this.right.x * this.fwd.y
-      };
-      this.focal = (this.height * 0.5) / Math.tan((this.fovDeg * Math.PI) / 360);
-    }
-    project(wx, wy, wz) {
-      const sxOff = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeMag * 28 : 0;
-      const syOff = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeMag * 28 : 0;
-      const dx = wx - this.pos.x, dy = wy - this.pos.y, dz = wz - this.pos.z;
-      const cx = dx * this.right.x + dy * this.right.y + dz * this.right.z;
-      const cy = dx * this.up.x + dy * this.up.y + dz * this.up.z;
-      const cz = Math.max(0.5, dx * this.fwd.x + dy * this.fwd.y + dz * this.fwd.z);
-      const scale = this.focal / cz;
-      return { x: this.width * 0.5 + cx * scale + sxOff, y: this.height * 0.5 - cy * scale + syOff, scale, depth: cz };
-    }
-    screenToGround(sx, sy, planeY = 0) {
-      const nx = (sx - this.width * 0.5) / this.focal, ny = -(sy - this.height * 0.5) / this.focal;
-      const dirX = this.fwd.x + nx * this.right.x + ny * this.up.x;
-      const dirY = this.fwd.y + nx * this.right.y + ny * this.up.y;
-      const dirZ = this.fwd.z + nx * this.right.z + ny * this.up.z;
-      if (Math.abs(dirY) < 1e-4) return { x: 0, z: 5.5 };
-      const t = (planeY - this.pos.y) / dirY;
-      return { x: this.pos.x + dirX * t, z: this.pos.z + dirZ * t };
-    }
-  }
-
-  /* 4. 状态管理 */
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
-  const cam = new Camera3D();
+  const glCanvas = document.getElementById('glCanvas');
+  const uiCanvas = document.getElementById('uiCanvas');
+  const uiCtx = uiCanvas.getContext('2d');
+  const inputCatcher = document.getElementById('inputCatcher');
+  const renderer = new Renderer3D(glCanvas);
 
   const state = {
     screen: 'title', paused: false, time: 0, roomCode: 'LWQRZ', mapIndex: 0,
@@ -692,14 +2342,14 @@
       { slot: 3, name: '海盐', role: 'ai', colorIdx: 3 }
     ],
     match: null, keys: new Set(), mouse: { x: 0, y: 0, worldX: 0, worldZ: 5, down: false }, toastTimer: null,
-    whales: [{ side: -1, x: -7.1, z: 7.4, phase: 0.2, speed: 0.22 }, { side: 1, x: 7.2, z: 3.1, phase: 2.7, speed: 0.19 }],
+    whales: [{ side: -1, x: -7.6, z: 7.2, phase: 0.2, speed: 0.22 }, { side: 1, x: 7.8, z: 3.1, phase: 2.7, speed: 0.19 }],
     buoys: [
-      { x: -6.3, z: 2.3, p: 0.3 }, { x: -6.7, z: 5.7, p: 1.5 }, { x: -6.3, z: 9.0, p: 2.9 },
-      { x:  6.3, z: 2.2, p: 0.9 }, { x:  6.7, z: 5.5, p: 2.2 }, { x:  6.3, z: 8.9, p: 3.8 }
+      { x: -6.4, z: 2.4, p: 0.3 }, { x: -6.8, z: 5.7, p: 1.5 }, { x: -6.4, z: 9.0, p: 2.9 },
+      { x:  6.4, z: 2.3, p: 0.9 }, { x:  6.8, z: 5.5, p: 2.2 }, { x:  6.4, z: 8.9, p: 3.8 }
     ],
     bgFloes: [
-      { x: -7.8, z: 1.1, w: 2.2, d: 1.5 }, { x: 8.1, z: 1.4, w: 2.5, d: 1.4 },
-      { x: -8.3, z: 9.9, w: 2.1, d: 1.6 }, { x: 8.2, z: 9.6, w: 2.3, d: 1.5 }
+      { x: -8.2, z: 1.0, w: 2.4, d: 1.7, kind: 'ice' }, { x: 8.4, z: 1.2, w: 2.7, d: 1.6, kind: 'ice' },
+      { x: -8.6, z: 9.8, w: 2.3, d: 1.8, kind: 'ice' }, { x: 8.5, z: 9.6, w: 2.5, d: 1.7, kind: 'ice' }
     ]
   };
 
@@ -713,7 +2363,9 @@
     clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
   }
 
-  /* 5. 对局初始化与核心交互机制 */
+  /* ============================================================================
+   * 7. 核心玩法、物理与智能协作 AI
+   * ============================================================================ */
   function startMatch() {
     const mapDef = MAPS[state.mapIndex];
     const activeCrew = state.crew.filter(c => c.role !== 'off');
@@ -775,9 +2427,7 @@
       bar.innerHTML = '<span><span class="kbd">WASD</span>移动</span><span><span class="kbd">空格</span>跳跃</span><span><span class="kbd">E</span>抱/接鱼</span><span><span class="kbd">左键</span>或<span class="kbd">F</span>瞄准抛鱼</span><span><span class="kbd">Q</span>呼喊</span>';
     }
   }
-
   function emitBubble(p, text, dur = 1.9) { p.bubble = text; p.bubbleTimer = dur; }
-
   function addFloatText(x, y, z, text, color = '#ffe052', size = 18) {
     if (!state.match) return;
     const fts = state.match.floatTexts;
@@ -786,10 +2436,9 @@
     const yOffset = fts.filter(ft => Math.hypot(ft.x - x, ft.z - z) < 1.8).length * 0.48;
     fts.push({ x, y: y + yOffset, z, text, color, size, life: 1.25, maxLife: 1.25 });
   }
-
   function spawnParticles(x, y, z, count, opts = {}) {
     if (!state.match) return;
-    const { color = '#ffffff', speed = 2.6, up = 3.2, size = 5, life = 0.6, gravity = 10, confetti = false } = opts;
+    const { color = '#ffffff', speed = 2.6, up = 3.2, size = 0.14, life = 0.65, gravity = 10, confetti = false } = opts;
     const palette = ['#ff5d3a', '#ffd230', '#3be0b8', '#4cc3ff', '#ff7eb6', '#ffffff'];
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2, spd = speed * (0.35 + Math.random() * 0.85);
@@ -800,7 +2449,6 @@
       });
     }
   }
-
   function findPlatformAt(x, z, margin = 0.16) {
     const m = state.match; if (!m) return null;
     for (let i = 0; i < m.platforms.length; i++) {
@@ -809,25 +2457,20 @@
     }
     return null;
   }
-
   function releaseFishFromPenguin(p, dropVel = null) {
     const f = p.holdingFish; if (!f) return;
     p.holdingFish = null; p.aiming = false;
     const idx = f.carriers.indexOf(p); if (idx !== -1) f.carriers.splice(idx, 1);
     if (f.carriers.length === 0) {
-      f.state = 'thrown'; f.aimedAtShip = false; f.airAge = 0; f.y = Math.max(0.45, p.y + 0.85);
+      f.state = 'thrown'; f.aimedAtShip = false; f.airAge = 0; f.y = Math.max(0.55, p.y + 1.05);
       if (dropVel) { f.vx = dropVel.vx; f.vy = dropVel.vy; f.vz = dropVel.vz; }
       else { f.vx = Math.cos(p.facing) * 1.4; f.vy = 2.4; f.vz = Math.sin(p.facing) * 1.4; }
       f.spin = (Math.random() > 0.5 ? 1 : -1) * 7;
     }
   }
-
   function tryGrabOrCatch(p) {
     const m = state.match; if (!m || !m.started || p.waterTimer > 0 || p.stunTimer > 0) return false;
-    if (p.holdingFish) {
-      releaseFishFromPenguin(p, { vx: Math.cos(p.facing) * 1.8, vy: 2.1, vz: Math.sin(p.facing) * 1.8 });
-      sfx.playClick(); return true;
-    }
+    if (p.holdingFish) { releaseFishFromPenguin(p, { vx: Math.cos(p.facing) * 1.8, vy: 2.1, vz: Math.sin(p.facing) * 1.8 }); sfx.playClick(); return true; }
     const ship = m.mapDef.shipZone;
     let best = null, bestDist = 1.65;
     for (const f of m.fishes) {
@@ -843,37 +2486,33 @@
       if (d < maxD && d < bestDist) { bestDist = d; best = f; }
     }
     if (!best) return false;
-
     const wasMidAir = best.state === 'thrown' && best.y > 0.25;
     best.carriers.push(p); best.state = 'carried'; best.aimedAtShip = false; best.vx = 0; best.vy = 0; best.vz = 0;
     if (!best.lastOwnerIds.includes(p.id)) best.lastOwnerIds.push(p.id);
     p.holdingFish = best; sfx.playGrab();
-    spawnParticles(best.x, 0.9, best.z, 8, { color: '#fff3a1', speed: 2.2, up: 2.4, size: 4, life: 0.4 });
+    spawnParticles(best.x, 1.0, best.z, 8, { color: '#fff3a1', speed: 2.2, up: 2.4, size: 0.12, life: 0.4 });
     if (best.carriers.length === 2) {
       emitBubble(p, '一起抬！', 1.6); emitBubble(best.carriers[0], '合抬加速！', 1.6);
-      addFloatText(best.x, 1.8, best.z, '🤝 双人合抬！抗风加速', '#7affd1', 15);
+      addFloatText(best.x, 2.0, best.z, '🤝 双人合抬！抗风加速', '#7affd1', 15);
     } else if (wasMidAir) {
-      emitBubble(p, '接住啦！', 1.3); addFloatText(p.x, 1.7, p.z, '✨ 完美接鱼！', '#6ef3ff', 15);
+      emitBubble(p, '接住啦！', 1.3); addFloatText(p.x, 1.9, p.z, '✨ 完美接鱼！', '#6ef3ff', 15);
     } else if (best.heavy && m.penguins.length > 1 && p.role !== 'ai') {
       emitBubble(p, '好重！搭把手！', 1.7);
     }
     return true;
   }
-
   function computeThrowArc(fromX, fromZ, toX, toZ, maxRange) {
     let dx = toX - fromX, dz = toZ - fromZ, dist = Math.hypot(dx, dz);
     if (dist < 0.2) { dx = 0; dz = -2.2; }
     else if (dist > maxRange) { dx = (dx / dist) * maxRange; dz = (dz / dist) * maxRange; }
-    const clampedDist = Math.hypot(dx, dz);
-    const flightTime = Math.max(0.38, Math.min(0.86, 0.34 + clampedDist * 0.088));
-    const gravity = 19.5, startY = 1.05;
+    const clampedDist = Math.hypot(dx, dz), flightTime = Math.max(0.38, Math.min(0.86, 0.34 + clampedDist * 0.088));
+    const gravity = 19.5, startY = 1.65;
     return {
       vx: dx / flightTime, vz: dz / flightTime,
-      vy: (0.15 - startY + 0.5 * gravity * flightTime * flightTime) / flightTime,
+      vy: (0.25 - startY + 0.5 * gravity * flightTime * flightTime) / flightTime,
       flightTime, targetX: fromX + dx, targetZ: fromZ + dz, gravity, startY
     };
   }
-
   function getMaxThrowRange(fish) {
     if (!fish) return 4.8;
     if (fish.carriers.length >= 2) return 6.2;
@@ -881,7 +2520,6 @@
     if (fish.points === 2) return 4.9;
     return 5.8;
   }
-
   function throwCarriedFish(p, targetX, targetZ) {
     const f = p.holdingFish; if (!f) return;
     const m = state.match, ship = m.mapDef.shipZone;
@@ -895,8 +2533,7 @@
     f.y = arc.startY; f.vx = arc.vx; f.vy = arc.vy; f.vz = arc.vz;
     f.spin = (arc.vx >= 0 ? 1 : -1) * 9.5; f.thrownBy = p.id;
     sfx.playThrow();
-    spawnParticles(f.x, 1.0, f.z, 10, { color: '#fff8c4', speed: 2.8, up: 2.5, size: 4.5, life: 0.45 });
-
+    spawnParticles(f.x, 1.2, f.z, 10, { color: '#fff8c4', speed: 2.8, up: 2.5, size: 0.12, life: 0.45 });
     if (!f.aimedAtShip) {
       const receiver = m.penguins.find(o => o !== p && !o.holdingFish && o.waterTimer <= 0 && Math.hypot(o.x - arc.targetX, o.z - arc.targetZ) < 2.5);
       if (receiver) {
@@ -905,7 +2542,6 @@
       }
     }
   }
-
   function triggerShout(p) {
     const m = state.match; if (!m || !m.started || p.waterTimer > 0) return;
     sfx.playShout();
@@ -923,52 +2559,43 @@
     } else if (p.holdingFish) msg = '接住鱼！';
     else msg = ['这边走！', '快装船！', '冲鸭！', '好耶！'][Math.floor(Math.random() * 4)];
     emitBubble(p, msg, 1.8);
-    spawnParticles(p.x, p.y + 1.4, p.z, 6, { color: '#ffffff', speed: 1.8, up: 2.0, size: 3.5, life: 0.4 });
+    spawnParticles(p.x, p.y + 1.5, p.z, 6, { color: '#ffffff', speed: 1.8, up: 2.0, size: 0.1, life: 0.4 });
   }
-
   function shipFish(fish) {
     const m = state.match; if (!m || fish.state === 'shipped') return;
     fish.state = 'shipped';
     [...fish.carriers].forEach(c => { c.holdingFish = null; c.aiming = false; });
     fish.carriers = [];
-
     const now = state.time;
     m.streak = (now - m.lastScoreAt <= 11.5) ? m.streak + 1 : 1;
     m.lastScoreAt = now; m.bestStreak = Math.max(m.bestStreak, m.streak);
-
     let bonusSec = 0;
     if (m.streak >= 2) { bonusSec = 3; m.timeLeft = Math.min(m.mapDef.duration + 30, m.timeLeft + bonusSec); }
     m.score += fish.points; m.shipCelebrate = 0.85;
-
     const contributors = fish.lastOwnerIds.length > 0 ? fish.lastOwnerIds : [0];
     const mainId = contributors[contributors.length - 1];
     const mainP = m.penguins.find(p => p.id === mainId);
     if (mainP) { mainP.stats.shipped += 1; mainP.stats.points += fish.points; if (mainP.role === 'ai') emitBubble(mainP, '好耶！', 1.4); }
     contributors.forEach(cid => { if (cid !== mainId) { const h = m.penguins.find(p => p.id === cid); if (h) h.stats.assists += 1; } });
-
-    sfx.playScore(m.streak); cam.shake(0.18, 0.16);
-    spawnParticles(m.mapDef.shipZone.x, 0.6, m.mapDef.shipZone.z, 26, { confetti: true, speed: 4.8, up: 6.2, size: 6.5, life: 1.05, gravity: 11 });
-    addFloatText(m.mapDef.shipZone.x, 1.8, m.mapDef.shipZone.z, `装船 +${fish.points} 分` + (bonusSec ? ` · +${bonusSec}秒` : ''), fish.crown ? '#ffd83b' : '#73ffb7', fish.crown ? 22 : 18);
-
+    sfx.playScore(m.streak); renderer.shake(0.18, 0.16);
+    spawnParticles(m.mapDef.shipZone.x, 0.7, m.mapDef.shipZone.z, 26, { confetti: true, speed: 4.8, up: 6.2, size: 0.16, life: 1.05, gravity: 11 });
+    addFloatText(m.mapDef.shipZone.x, 2.0, m.mapDef.shipZone.z, `装船 +${fish.points} 分` + (bonusSec ? ` · +${bonusSec}秒` : ''), fish.crown ? '#ffd83b' : '#73ffb7', fish.crown ? 22 : 18);
     const toast = document.getElementById('comboToast');
     toast.textContent = m.streak >= 2 ? `🎉 ${fish.name}装船 +${fish.points} 分 · 连运 ${m.streak} 条 +${bonusSec} 秒！` : `🐟 ${fish.name}装船成功 +${fish.points} 分！`;
     toast.classList.add('show');
     clearTimeout(m._comboTimer); m._comboTimer = setTimeout(() => toast.classList.remove('show'), 2100);
-
     const slot = m.fishSlots[fish.slotIndex]; if (slot) slot.respawnTimer = 2.0;
     if (m.score >= m.goal && !m.ended) endMatch(true);
     updateHud();
   }
-
   function endMatch(victory) {
     const m = state.match; if (!m || m.ended) return;
     m.ended = true; m.started = false;
-    if (victory) { sfx.playVictory(); spawnParticles(0, 1.5, 2.0, 50, { confetti: true, speed: 6.5, up: 8, size: 7, life: 1.5 }); }
+    if (victory) { sfx.playVictory(); spawnParticles(0, 1.5, 2.0, 48, { confetti: true, speed: 6.5, up: 8, size: 0.18, life: 1.5 }); }
     else sfx.playSealBonk();
     setTimeout(() => { if (state.match) showResultModal(victory); }, victory ? 750 : 350);
   }
 
-  /* 6. 智能协作 AI */
   function updateAI(p, dt) {
     const m = state.match, ai = p.ai, ship = m.mapDef.shipZone;
     ai.jumpCd = Math.max(0, ai.jumpCd - dt); ai.shoutCd = Math.max(0, ai.shoutCd - dt);
@@ -983,21 +2610,19 @@
         return { ix, iz };
       }
     }
-
     if (p.holdingFish) {
       const f = p.holdingFish, distShip = Math.hypot(ship.x - p.x, ship.z - p.z);
       if (distShip <= getMaxThrowRange(f) - 0.55 && p.grounded) {
         p.aiming = true; p.aimX = ship.x; p.aimZ = ship.z; p.facing = Math.atan2(ship.z - p.z, ship.x - p.x);
         ai.aimWait += dt;
-        if (ai.aimWait >= 0.42) { ai.aimWait = 0; throwCarriedFish(p, ship.x, ship.z); }
+        if (ai.aimWait >= 0.45) { ai.aimWait = 0; throwCarriedFish(p, ship.x, ship.z); }
         return { ix: 0, iz: 0 };
       }
       p.aiming = false; ai.aimWait = 0;
-      return steerAcrossPlatforms(p, ship.x, ship.z + 0.45, dt);
+      return steerAcrossPlatforms(p, ship.x, ship.z + 0.45);
     }
-
     p.aiming = false;
-    if (ai.postThrowReturn > 0) return steerAcrossPlatforms(p, (p.id - 1.5) * 1.8, 9.5, dt);
+    if (ai.postThrowReturn > 0) return steerAcrossPlatforms(p, (p.id - 1.5) * 1.8, 9.5);
 
     let targetFish = null;
     const heavyHelp = m.fishes.find(f => f.state === 'carried' && f.heavy && f.carriers.length === 1 && f.carriers[0].role !== 'ai');
@@ -1005,7 +2630,6 @@
       targetFish = heavyHelp;
       if (Math.hypot(heavyHelp.x - p.x, heavyHelp.z - p.z) < 1.55) { tryGrabOrCatch(p); return { ix: 0, iz: 0 }; }
     }
-
     if (!targetFish) {
       let bestScore = -999;
       for (const f of m.fishes) {
@@ -1017,17 +2641,15 @@
         if (sc > bestScore) { bestScore = sc; targetFish = f; }
       }
     }
-
-    if (!targetFish) return steerAcrossPlatforms(p, (p.id - 1.5) * 1.6, 9.4, dt);
+    if (!targetFish) return steerAcrossPlatforms(p, (p.id - 1.5) * 1.6, 9.4);
     ai.targetFishId = targetFish.id;
     if (Math.hypot(targetFish.x - p.x, targetFish.z - p.z) < 1.42) { tryGrabOrCatch(p); return { ix: 0, iz: 0 }; }
-    return steerAcrossPlatforms(p, targetFish.x, targetFish.z, dt);
+    return steerAcrossPlatforms(p, targetFish.x, targetFish.z);
   }
 
   function steerAcrossPlatforms(p, goalX, goalZ) {
     const m = state.match, curPlat = p.onPlatform || findPlatformAt(p.x, p.z, 0.35), goalPlat = findPlatformAt(goalX, goalZ, 0.5);
     let destX = goalX, destZ = goalZ, needJump = false, waitAtEdge = false;
-
     if (curPlat && goalPlat && curPlat !== goalPlat) {
       const goingUp = goalZ < p.z;
       let bestNext = null, bestCost = 1e9;
@@ -1052,17 +2674,14 @@
         else { destX = edgeX; destZ = edgeZ; }
       }
     }
-
     for (const s of m.seals) {
       if (Math.hypot(s.x - p.x, s.z - p.z) < 1.35) {
         if (p.grounded && p.ai.jumpCd <= 0) { p.jumpBuf = 0.12; p.ai.jumpCd = 0.65; }
         destX += (p.x >= s.x ? 1.1 : -1.1);
       }
     }
-
     const dx = destX - p.x, dz = destZ - p.z, d = Math.hypot(dx, dz);
     let ix = d > 0.12 ? dx / d : 0, iz = d > 0.12 ? dz / d : 0;
-
     if (needJump && p.grounded && p.ai.jumpCd <= 0) {
       p.jumpBuf = 0.14; p.ai.jumpCd = 0.55;
       if (Math.random() < 0.08 && p.ai.shoutCd <= 0) { emitBubble(p, p.holdingFish ? '这边走！' : '冲呀！', 1.3); p.ai.shoutCd = 6.5; }
@@ -1075,20 +2694,15 @@
     return { ix, iz };
   }
 
-  /* 7. 每帧物理与关卡系统更新 */
   function updateMatch(dt) {
     const m = state.match; if (!m || state.paused) return;
-
     for (const p of m.platforms) {
       p.prevX = p.x;
       if (p.ampX > 0) p.x = p.baseX + Math.sin(state.time * p.speed + p.phase) * p.ampX;
       p.vx = (p.x - p.prevX) / Math.max(dt, 1e-4);
     }
-
     if (!m.started && !m.ended) {
-      const prevInt = Math.ceil(m.countdown);
-      m.countdown -= dt;
-      const curInt = Math.ceil(m.countdown);
+      const prevInt = Math.ceil(m.countdown); m.countdown -= dt; const curInt = Math.ceil(m.countdown);
       if (curInt !== prevInt && curInt >= 1 && curInt <= 3) { sfx.playCountdown(false); showCountdownUI(); }
       if (m.countdown <= 0) {
         m.started = true; m.goBanner = 1.0; sfx.playCountdown(true); showCountdownUI();
@@ -1096,7 +2710,6 @@
       }
       updateParticles(dt); return;
     }
-
     if (m.goBanner > 0) { m.goBanner = Math.max(0, m.goBanner - dt); if (!m.goBanner) document.getElementById('countdownBox').classList.remove('active'); }
     if (m.shipCelebrate > 0) m.shipCelebrate = Math.max(0, m.shipCelebrate - dt);
     if (!m.ended) { m.timeLeft = Math.max(0, m.timeLeft - dt); if (m.timeLeft <= 0) endMatch(m.score >= m.goal); }
@@ -1119,7 +2732,7 @@
         }
       } else if (w.state === 'blow') {
         w.strength = Math.min(1, w.strength + dt * 3.0);
-        if (Math.random() < 0.45) m.windStreaks.push({ x: w.dir > 0 ? -8.5 : 8.5, y: 0.5 + Math.random() * 2.2, z: 1.0 + Math.random() * 9.5, len: 1.8 + Math.random() * 2.2, speed: (11 + Math.random() * 6) * w.dir, alpha: 0.35 + Math.random() * 0.4 });
+        if (Math.random() < 0.45) m.windStreaks.push({ x: w.dir > 0 ? -8.5 : 8.5, y: 0.6 + Math.random() * 2.1, z: 1.0 + Math.random() * 9.5, len: 1.8 + Math.random() * 2.2, speed: (11 + Math.random() * 6) * w.dir, alpha: 0.4 + Math.random() * 0.4 });
         if (w.timer <= 0) { w.state = 'calm'; w.timer = 10.5; }
       }
     } else windEl.classList.remove('active', 'warning');
@@ -1146,10 +2759,10 @@
       if (p.jumpBuf > 0) p.jumpBuf = Math.max(0, p.jumpBuf - dt);
 
       if (p.waterTimer > 0) {
-        p.waterTimer -= dt; p.y = -0.55 + Math.sin(state.time * 12) * 0.08;
+        p.waterTimer -= dt; p.y = -0.65 + Math.sin(state.time * 12) * 0.08;
         if (p.waterTimer <= 0) {
           p.x = p.safeX; p.z = p.safeZ; p.y = 1.4; p.vx = 0; p.vy = 2.0; p.vz = 0; p.grounded = false;
-          spawnParticles(p.x, 0.2, p.z, 10, { color: '#d8f4ff', speed: 2.0, up: 2.6, size: 4, life: 0.45 });
+          spawnParticles(p.x, 0.2, p.z, 10, { color: '#d8f4ff', speed: 2.0, up: 2.6, size: 0.12, life: 0.45 });
         }
         continue;
       }
@@ -1170,16 +2783,14 @@
 
       const ilen = Math.hypot(ix, iz); if (ilen > 1) { ix /= ilen; iz /= ilen; }
       const onIce = !p.onPlatform || p.onPlatform.kind === 'ice';
-      const coCarryingWithHuman = p.holdingFish && p.holdingFish.carriers.some(c => c.role !== 'ai');
-      const baseSpeed = (p.role === 'ai' && !coCarryingWithHuman) ? 3.45 : 4.65;
+      const coHuman = p.holdingFish && p.holdingFish.carriers.some(c => c.role !== 'ai');
+      const baseSpeed = (p.role === 'ai' && !coHuman) ? 3.45 : 4.65;
       let speedMult = 1.0;
       if (p.holdingFish) speedMult = p.holdingFish.carriers.length >= 2 ? 1.06 : (1 - p.holdingFish.weight);
       if (p.aiming) speedMult *= 0.42;
       if (p.dashTimer > 0) speedMult = 1.72;
 
-      const accel = p.grounded ? (onIce ? 5.6 : 16.5) : 4.2;
-      const drag = p.grounded ? (onIce ? 2.6 : 12.5) : 0.8;
-
+      const accel = p.grounded ? (onIce ? 5.6 : 16.5) : 4.2, drag = p.grounded ? (onIce ? 2.6 : 12.5) : 0.8;
       if (ilen > 0.05) {
         p.vx += (ix * baseSpeed * speedMult - p.vx) * Math.min(1, accel * dt);
         p.vz += (iz * baseSpeed * speedMult - p.vz) * Math.min(1, accel * dt);
@@ -1191,25 +2802,22 @@
       } else { p.vx *= Math.max(0, 1 - drag * dt); p.vz *= Math.max(0, 1 - drag * dt); }
 
       if (m.wind.strength > 0.05) {
-        let windResist = 1.0;
-        if (p.onPlatform && p.onPlatform.kind === 'bridge') windResist *= 0.45;
-        if (p.holdingFish && p.holdingFish.carriers.length >= 2) windResist *= 0.22;
-        else if (p.holdingFish && p.holdingFish.heavy) windResist *= 1.35;
-        p.vx += m.wind.dir * m.wind.strength * 5.2 * windResist * dt;
+        let wr = 1.0;
+        if (p.onPlatform && p.onPlatform.kind === 'bridge') wr *= 0.45;
+        if (p.holdingFish && p.holdingFish.carriers.length >= 2) wr *= 0.22;
+        else if (p.holdingFish && p.holdingFish.heavy) wr *= 1.35;
+        p.vx += m.wind.dir * m.wind.strength * 5.2 * wr * dt;
       }
-
       if (p.dashTimer > 0) {
         p.vx = Math.cos(p.facing) * 7.8; p.vz = Math.sin(p.facing) * 7.8;
-        if (Math.random() < 0.65) spawnParticles(p.x, 0.1, p.z, 1, { color: '#e6f9ff', speed: 1.0, up: 1.4, size: 3.5, life: 0.3 });
+        if (Math.random() < 0.65) spawnParticles(p.x, 0.12, p.z, 1, { color: '#e6f9ff', speed: 1.0, up: 1.4, size: 0.1, life: 0.3 });
       }
-
       if (p.grounded) p.coyote = 0.14; else p.coyote = Math.max(0, p.coyote - dt);
       if (p.jumpBuf > 0 && p.coyote > 0) {
         p.vy = (p.holdingFish && p.holdingFish.heavy && p.holdingFish.carriers.length === 1) ? 7.4 : 8.4;
         p.grounded = false; p.coyote = 0; p.jumpBuf = 0; sfx.playJump();
-        spawnParticles(p.x, 0.08, p.z, 5, { color: '#ffffff', speed: 1.5, up: 1.2, size: 3.5, life: 0.3 });
+        spawnParticles(p.x, 0.08, p.z, 5, { color: '#ffffff', speed: 1.5, up: 1.2, size: 0.1, life: 0.3 });
       }
-
       if (p.grounded && p.onPlatform) p.x += p.onPlatform.vx * dt;
       p.x = Math.max(-6.4, Math.min(6.4, p.x + p.vx * dt));
       p.z = Math.max(0.45, Math.min(11.15, p.z + p.vz * dt));
@@ -1218,7 +2826,7 @@
       const plat = findPlatformAt(p.x, p.z, 0.19);
       if (p.y <= 0) {
         if (plat) {
-          if (!p.grounded && p.vy < -2) spawnParticles(p.x, 0.05, p.z, 5, { color: '#e6f7ff', speed: 1.6, up: 1.1, size: 3, life: 0.28 });
+          if (!p.grounded && p.vy < -2) spawnParticles(p.x, 0.05, p.z, 5, { color: '#e6f7ff', speed: 1.6, up: 1.1, size: 0.09, life: 0.28 });
           p.y = 0; p.vy = 0; p.grounded = true; p.onPlatform = plat;
           if (plat.kind !== 'ice') { p.safeX = Math.max(plat.x - plat.w * 0.36, Math.min(plat.x + plat.w * 0.36, p.x)); p.safeZ = plat.z; }
         } else {
@@ -1227,7 +2835,7 @@
             p.waterTimer = 0.95; p.stats.splashes += 1;
             if (p.holdingFish) releaseFishFromPenguin(p, { vx: 0, vy: 2.2, vz: 0 });
             sfx.playSplash(); emitBubble(p, '咕噜咕噜…', 1.0);
-            spawnParticles(p.x, 0.1, p.z, 18, { color: '#e3f9ff', speed: 3.4, up: 4.5, size: 5, life: 0.6 });
+            spawnParticles(p.x, 0.1, p.z, 18, { color: '#e3f9ff', speed: 3.4, up: 4.5, size: 0.14, life: 0.6 });
           }
         }
       } else p.onPlatform = null;
@@ -1241,8 +2849,8 @@
           if (d < 0.85) {
             const nx = (p.x - s.x) / Math.max(0.05, d), nz = (p.z - s.z) / Math.max(0.05, d);
             p.vx = nx * 5.6 + s.vx * 0.6; p.vz = nz * 4.8; p.vy = 4.2; p.y = 0.1; p.grounded = false; p.stunTimer = 0.55;
-            sfx.playSealBonk(); cam.shake(0.16, 0.16); emitBubble(p, '哎呀好滑！', 1.3);
-            spawnParticles(p.x, 0.7, p.z, 10, { color: '#ffea6e', speed: 3.2, up: 3.0, size: 4.5, life: 0.45 });
+            sfx.playSealBonk(); renderer.shake(0.16, 0.16); emitBubble(p, '哎呀好滑！', 1.3);
+            spawnParticles(p.x, 0.8, p.z, 10, { color: '#ffea6e', speed: 3.2, up: 3.0, size: 0.13, life: 0.45 });
             if (p.holdingFish) releaseFishFromPenguin(p, { vx: nx * 3.0, vy: 5.0, vz: nz * 3.0 });
             break;
           }
@@ -1255,7 +2863,7 @@
         const a = m.penguins[i], b = m.penguins[j];
         if (a.waterTimer > 0 || b.waterTimer > 0) continue;
         const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
-        const minD = (a.holdingFish && a.holdingFish === b.holdingFish) ? 0.62 : 0.72;
+        const minD = (a.holdingFish && a.holdingFish === b.holdingFish) ? 0.68 : 0.78;
         if (d > 0.001 && d < minD) { const push = (minD - d) * 0.35; a.x -= (dx / d) * push; a.z -= (dz / d) * push; b.x += (dx / d) * push; b.z += (dz / d) * push; }
       }
     }
@@ -1265,38 +2873,36 @@
       const f = m.fishes[i];
       if (f.state === 'shipped') { m.fishes.splice(i, 1); continue; }
       f.wiggle += dt * (f.state === 'carried' ? 11 : 5); f.bob += dt * 3;
-
       if (f.state === 'carried') {
         if (f.carriers.length === 1) {
-          const c = f.carriers[0]; f.x = c.x; f.z = c.z; f.y = c.y + 1.08 + Math.sin(c.waddle) * 0.04; f.rot = c.facing;
+          const c = f.carriers[0]; f.x = c.x; f.z = c.z; f.y = c.y + 1.80 + Math.sin(c.waddle) * 0.04; f.rot = c.facing;
         } else if (f.carriers.length >= 2) {
           const c0 = f.carriers[0], c1 = f.carriers[1];
-          f.x = (c0.x + c1.x) * 0.5; f.z = (c0.z + c1.z) * 0.5; f.y = Math.max(c0.y, c1.y) + 1.12;
+          f.x = (c0.x + c1.x) * 0.5; f.z = (c0.z + c1.z) * 0.5; f.y = Math.max(c0.y, c1.y) + 1.86;
           f.rot = Math.atan2(c1.z - c0.z, c1.x - c0.x);
-          if (Math.hypot(c1.x - c0.x, c1.z - c0.z) > 1.75) releaseFishFromPenguin(c1);
+          if (Math.hypot(c1.x - c0.x, c1.z - c0.z) > 1.8) releaseFishFromPenguin(c1);
         }
         if (Math.hypot(f.x - ship.x, f.z - ship.z) <= ship.r + 0.15) shipFish(f);
       } else if (f.state === 'thrown') {
         f.airAge += dt; f.vy -= 19.5 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.rot += f.spin * dt;
-        if (Math.random() < 0.55) spawnParticles(f.x, f.y, f.z, 1, { color: f.crown ? '#ffe366' : '#ccf4ff', speed: 0.5, up: 0.4, size: 3.5, life: 0.25, gravity: 2 });
-
+        if (Math.random() < 0.55) spawnParticles(f.x, f.y, f.z, 1, { color: f.crown ? '#ffe366' : '#ccf4ff', speed: 0.5, up: 0.4, size: 0.09, life: 0.25, gravity: 2 });
         if (f.vy <= 0 && f.y <= 0.72 && Math.hypot(f.x - ship.x, f.z - ship.z) <= ship.r + 0.32) { shipFish(f); continue; }
-        if (!f.aimedAtShip && f.airAge > 0.24 && f.vy < 1.0 && f.y < 1.35 && Math.hypot(f.x - ship.x, f.z - ship.z) > ship.r + 1.05) {
+        if (!f.aimedAtShip && f.airAge > 0.24 && f.vy < 1.0 && f.y < 1.5 && Math.hypot(f.x - ship.x, f.z - ship.z) > ship.r + 1.05) {
           for (const p of m.penguins) {
             if (p.id === f.thrownBy || p.holdingFish || p.waterTimer > 0) continue;
             if (p.role === 'ai' && p.ai.postThrowReturn <= 0 && Math.hypot(p.x - f.x, p.z - f.z) < 1.0) { tryGrabOrCatch(p); break; }
           }
         }
-        if (f.y <= 0 && f.state === 'thrown') {
+        if (f.y <= 0.25 && f.state === 'thrown') {
           if (Math.hypot(f.x - ship.x, f.z - ship.z) <= ship.r + 0.4) { shipFish(f); continue; }
           const plat = findPlatformAt(f.x, f.z, 0.2);
           if (plat) {
-            f.y = 0;
-            if (Math.abs(f.vy) > 3.2) { f.vy = -f.vy * 0.28; f.vx *= 0.52; f.vz *= 0.52; f.spin *= 0.4; spawnParticles(f.x, 0.08, f.z, 6, { color: '#ffffff', speed: 1.5, up: 1.4, size: 3.5, life: 0.3 }); }
+            f.y = 0.25;
+            if (Math.abs(f.vy) > 3.2) { f.vy = -f.vy * 0.28; f.vx *= 0.52; f.vz *= 0.52; f.spin *= 0.4; spawnParticles(f.x, 0.1, f.z, 6, { color: '#ffffff', speed: 1.5, up: 1.4, size: 0.1, life: 0.3 }); }
             else { f.vy = 0; f.vx *= Math.max(0, 1 - 4.5 * dt); f.vz *= Math.max(0, 1 - 4.5 * dt); if (Math.hypot(f.vx, f.vz) < 0.35) { f.state = 'idle'; f.vx = 0; f.vz = 0; } }
-          } else {
-            sfx.playSplash(); spawnParticles(f.x, 0.1, f.z, 14, { color: '#d8f7ff', speed: 3.0, up: 4.0, size: 4.5, life: 0.55 });
-            addFloatText(f.x, 1.0, f.z, '鱼游走啦！码头补货中', '#a8ebff', 13);
+          } else if (f.y < -0.1) {
+            sfx.playSplash(); spawnParticles(f.x, 0.1, f.z, 14, { color: '#d8f7ff', speed: 3.0, up: 4.0, size: 0.13, life: 0.55 });
+            showToast('🐟 鱼游走啦！码头正在补货');
             const slot = m.fishSlots[f.slotIndex]; if (slot) slot.respawnTimer = 1.6;
             m.fishes.splice(i, 1);
           }
@@ -1312,7 +2918,7 @@
         slot.respawnTimer -= dt;
         if (slot.respawnTimer <= 0) {
           const f = m.spawnFishAtSlot(slot);
-          spawnParticles(f.x, 0.3, f.z, 10, { color: '#fff3a1', speed: 2.0, up: 3.0, size: 4, life: 0.45 });
+          spawnParticles(f.x, 0.35, f.z, 10, { color: '#fff3a1', speed: 2.0, up: 3.0, size: 0.11, life: 0.45 });
         }
       }
     }
@@ -1324,7 +2930,7 @@
     for (let i = m.particles.length - 1; i >= 0; i--) {
       const pt = m.particles[i]; pt.life -= dt;
       if (pt.life <= 0) { m.particles.splice(i, 1); continue; }
-      pt.vy -= pt.gravity * dt; pt.x += pt.vx * dt; pt.y = Math.max(0.02, pt.y + pt.vy * dt); pt.z += pt.vz * dt; pt.rot += dt * 7;
+      pt.vy -= pt.gravity * dt; pt.x += pt.vx * dt; pt.y = Math.max(0.05, pt.y + pt.vy * dt); pt.z += pt.vz * dt; pt.rot += dt * 7;
     }
     for (let i = m.floatTexts.length - 1; i >= 0; i--) {
       const ft = m.floatTexts[i]; ft.life -= dt; ft.y += dt * 1.1;
@@ -1332,515 +2938,382 @@
     }
   }
 
-  /* 8. 3D 透视渲染引擎 */
-  function roundRectPath(c, x, y, w, h, r) {
+  /* ============================================================================
+   * 8. 三大真 3D 场景编排 + 2D 锐利中文气泡/抛物线叠加层
+   * ============================================================================ */
+  function roundRect(c, x, y, w, h, r) {
     const rr = Math.min(r, w * 0.5, h * 0.5);
     c.beginPath(); c.moveTo(x + rr, y); c.arcTo(x + w, y, x + w, y + h, rr); c.arcTo(x + w, y + h, x, y + h, rr); c.arcTo(x, y + h, x, y, rr); c.arcTo(x, y, x + w, y, rr); c.closePath();
   }
-  function drawQuad(pts, fill, stroke = null, lw = 2) {
-    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.closePath();
-    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(); }
-  }
 
-  function drawOceanBackground(w, h, theme) {
-    const isAurora = theme === 'aurora', g = ctx.createLinearGradient(0, 0, 0, h);
-    if (isAurora) { g.addColorStop(0, '#0d1b3d'); g.addColorStop(0.28, '#143366'); g.addColorStop(0.65, '#195488'); g.addColorStop(1, '#113c6b'); }
-    else { g.addColorStop(0, '#8ad9ff'); g.addColorStop(0.22, '#4cc4ef'); g.addColorStop(0.6, '#239fd5'); g.addColorStop(1, '#167eb3'); }
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  function render3DTitle() {
+    renderer.setCamera([-0.3, 2.55, 7.6], [0.2, 1.35, 0.0], 38);
+    renderer.beginFrame();
 
-    if (isAurora) {
-      ctx.save(); ctx.globalCompositeOperation = 'screen';
-      for (let k = 0; k < 4; k++) {
-        const ag = ctx.createLinearGradient(0, h * (0.08 + k * 0.2), w, h * (0.3 + k * 0.18));
-        ag.addColorStop(0, 'rgba(30,245,190,0)');
-        ag.addColorStop(0.28, k % 2 === 0 ? 'rgba(48,250,200,0.32)' : 'rgba(186,102,255,0.28)');
-        ag.addColorStop(0.68, k % 2 === 0 ? 'rgba(142,114,255,0.28)' : 'rgba(72,232,255,0.26)');
-        ag.addColorStop(1, 'rgba(65,226,255,0)');
-        ctx.fillStyle = ag; ctx.beginPath();
-        const baseY = h * (0.1 + k * 0.22); ctx.moveTo(0, baseY);
-        for (let x = 0; x <= w; x += 44) ctx.lineTo(x, baseY + Math.sin(x * 0.0065 + state.time * (0.75 + k * 0.18) + k * 1.9) * 32);
-        ctx.lineTo(w, baseY + 115); ctx.lineTo(0, baseY + 115); ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
-      ctx.save();
-      for (let s = 0; s < 18; s++) {
-        const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(state.time * 2.4 + s * 1.7));
-        ctx.fillStyle = `rgba(215, 252, 255, ${tw})`;
-        ctx.beginPath(); ctx.arc(((s * 173) % 100) / 100 * w, ((s * 59) % 85) / 100 * h, 1.5 + (s % 2), 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-    }
+    // 主角雪白厚冰岸
+    const mainFl = { x: 1.65, z: 0.6, w: 6.2, d: 4.8, kind: 'dock_bot' };
+    buildIcePlatform3D(renderer, mainFl);
+    // 远处几座 3D 雪山冰山 + 点缀浮冰
+    const titleBergs = [[-5.8, -0.1, -9.5, 2.8], [-1.2, -0.1, -11.5, 3.2], [7.6, -0.1, -9.8, 2.5]];
+    titleBergs.forEach(([ix, iy, iz, s]) => {
+      renderer.push(); renderer.translate(ix, iy, iz); renderer.scale(s, s * 1.15, s);
+      renderer.drawMesh(renderer.geo.iceberg, '#ffffff', { color2: '#89d4f7', matType: 2, gloss: 0.3, castShadow: false });
+      renderer.pop();
+    });
+    const decoPlats = [mainFl, { x: -3.2, z: -2.5, w: 2.6, d: 1.9, kind: 'ice' }, { x: -4.2, z: -5.4, w: 2.4, d: 1.7, kind: 'ice' }];
+    buildIcePlatform3D(renderer, decoPlats[1]);
+    buildIcePlatform3D(renderer, decoPlats[2]);
 
-    ctx.save();
-    for (let i = 0; i < 28; i++) {
-      const pr = cam.project(((i * 3.7) % 15) - 7.5 + Math.sin(state.time * 0.7 + i) * 0.35, -0.05, ((i * 2.13) % 11.5) + 0.3);
-      const len = (0.36 + (i % 3) * 0.16) * pr.scale;
-      ctx.strokeStyle = isAurora ? 'rgba(155, 248, 255, 0.22)' : 'rgba(255, 255, 255, 0.32)';
-      ctx.lineWidth = Math.max(1.5, pr.scale * 0.045); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(pr.x - len * 0.5, pr.y); ctx.quadraticCurveTo(pr.x, pr.y - pr.scale * 0.05, pr.x + len * 0.5, pr.y); ctx.stroke();
-    }
-    ctx.restore();
+    // 远方 3D 红白小渔船 + 右侧错位 3D 红白条纹灯塔 + 木箱（与主角毛线球彻底拉开构图！）
+    buildFishingBoat3D(renderer, -0.6, -0.25, -4.6, 0.85, 0.35, false, 0);
+    buildLighthouse3D(renderer, 5.75, -0.15, -4.5, 0.94, false);
+    buildCrate3D(renderer, 3.45, 0, 0.1, 0.72, 0.3);
+    buildCrate3D(renderer, 3.85, 0, 0.95, 0.56, -0.2);
 
-    for (const wh of state.whales) {
-      const pr = cam.project(wh.x, -0.18 + Math.sin(state.time * 1.6 + wh.phase) * 0.06, wh.z + Math.sin(state.time * wh.speed + wh.phase) * 1.4), s = pr.scale;
-      ctx.save(); ctx.translate(pr.x, pr.y); ctx.scale(wh.side > 0 ? -1 : 1, 1);
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(1.5, s * 0.04);
-      ctx.beginPath(); ctx.ellipse(0, s * 0.06, s * 0.95, s * 0.35, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = isAurora ? '#2a568a' : '#2a6f9e';
-      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.72, s * 0.34, -0.12, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#c2ecff'; ctx.beginPath(); ctx.ellipse(s * 0.18, s * 0.12, s * 0.36, s * 0.14, 0.05, 0, Math.PI * 2); ctx.fill();
-      ctx.save(); ctx.translate(-s * 0.65, -s * 0.05); ctx.rotate(Math.sin(state.time * 2.5 + wh.phase) * 0.2);
-      ctx.fillStyle = isAurora ? '#2a568a' : '#2a6f9e';
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-s * 0.34, -s * 0.24); ctx.lineTo(-s * 0.22, 0); ctx.lineTo(-s * 0.32, s * 0.2); ctx.closePath(); ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = '#102944'; ctx.beginPath(); ctx.arc(s * 0.42, -s * 0.03, s * 0.055, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-
-    for (const bf of state.bgFloes) drawIceBlock3D(bf.x, bf.z, bf.w, bf.d, 0.28, isAurora, true);
-
-    for (const b of state.buoys) {
-      const pr = cam.project(b.x, 0, b.z), s = pr.scale;
-      ctx.save(); ctx.translate(pr.x, pr.y);
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(0, s * 0.04, s * 0.28, s * 0.12, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.rotate(Math.sin(state.time * 2.2 + b.p) * 0.18);
-      ctx.fillStyle = '#ff5640'; ctx.strokeStyle = '#183654'; ctx.lineWidth = Math.max(1.5, s * 0.035);
-      ctx.beginPath(); ctx.arc(0, -s * 0.05, s * 0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(-s * 0.15, -s * 0.1, s * 0.3, s * 0.09);
-      ctx.beginPath(); ctx.moveTo(0, -s * 0.22); ctx.lineTo(0, -s * 0.44); ctx.stroke();
-      ctx.fillStyle = isAurora ? '#6ef7ff' : '#ffe259'; ctx.beginPath(); ctx.arc(0, -s * 0.46, s * 0.065, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  function drawIceBlock3D(x, z, w, d, thick = 0.42, isAurora = false, isDeco = false) {
-    const hw = w * 0.5, hd = d * 0.5;
-    const c0 = cam.project(x - hw, 0, z - hd), c1 = cam.project(x + hw, 0, z - hd), c2 = cam.project(x + hw, 0, z + hd), c3 = cam.project(x - hw, 0, z + hd);
-    const b0 = cam.project(x - hw, -thick, z - hd), b1 = cam.project(x + hw, -thick, z - hd), b2 = cam.project(x + hw, -thick, z + hd), b3 = cam.project(x - hw, -thick, z + hd);
-    ctx.save();
-    ctx.fillStyle = isAurora ? 'rgba(6,20,48,0.42)' : 'rgba(10,74,118,0.26)';
-    ctx.beginPath(); ctx.moveTo(b3.x - 6, b3.y + 7); ctx.lineTo(b2.x + 6, b2.y + 7); ctx.lineTo(b1.x + 5, b1.y + 4); ctx.lineTo(b0.x - 5, b0.y + 4); ctx.closePath(); ctx.fill();
-    const sideFront = isAurora ? '#6eb9e8' : '#8fd4f5', sideDark = isAurora ? '#4a8ec2' : '#6cbbe6';
-    if (c3.x > b0.x) drawQuad([c0, c3, b3, b0], sideDark);
-    if (c2.x < b1.x) drawQuad([c1, c2, b2, b1], sideDark);
-    drawQuad([c3, c2, b2, b3], sideFront, isAurora ? '#2b5f8f' : '#4a98c4', 1.8);
-    const topGrad = ctx.createLinearGradient(c0.x, c0.y, c3.x, c3.y);
-    if (isAurora) { topGrad.addColorStop(0, '#dff7ff'); topGrad.addColorStop(0.55, '#c7ecff'); topGrad.addColorStop(1, '#aedcf7'); }
-    else { topGrad.addColorStop(0, '#ffffff'); topGrad.addColorStop(0.65, '#edf9ff'); topGrad.addColorStop(1, '#d7f1ff'); }
-    drawQuad([c0, c1, c2, c3], topGrad, isAurora ? '#7ec3ea' : '#8dcceb', 2.2);
-    if (!isDeco) {
-      ctx.save(); ctx.beginPath(); ctx.moveTo(c0.x, c0.y); ctx.lineTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineTo(c3.x, c3.y); ctx.closePath(); ctx.clip();
-      ctx.fillStyle = isAurora ? 'rgba(130,255,232,0.16)' : 'rgba(255,255,255,0.55)';
-      ctx.beginPath(); ctx.moveTo(c0.x + (c1.x - c0.x) * 0.16, c0.y); ctx.lineTo(c0.x + (c1.x - c0.x) * 0.36, c0.y); ctx.lineTo(c3.x + (c2.x - c3.x) * 0.18, c3.y); ctx.lineTo(c3.x + (c2.x - c3.x) * 0.02, c3.y); ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  function drawBridge3D(x, z, w, d) {
-    const hw = w * 0.5, hd = d * 0.5, thick = 0.24;
-    const c0 = cam.project(x - hw, 0.03, z - hd), c1 = cam.project(x + hw, 0.03, z - hd), c2 = cam.project(x + hw, 0.03, z + hd), c3 = cam.project(x - hw, 0.03, z + hd);
-    const b2 = cam.project(x + hw, -thick, z + hd), b3 = cam.project(x - hw, -thick, z + hd);
-    ctx.fillStyle = 'rgba(12,54,86,0.28)'; ctx.fillRect(b3.x, b3.y + 2, b2.x - b3.x, 8);
-    const postCount = Math.max(2, Math.round(w / 2.2));
-    for (let i = 0; i < postCount; i++) {
-      const px = x - hw + 0.3 + (i / Math.max(1, postCount - 1)) * (w - 0.6);
-      const ptTop = cam.project(px, 0, z + hd - 0.1), ptBot = cam.project(px, -0.58, z + hd - 0.1);
-      ctx.strokeStyle = '#6b4226'; ctx.lineWidth = Math.max(4, ptTop.scale * 0.13); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(ptTop.x, ptTop.y); ctx.lineTo(ptBot.x, ptBot.y); ctx.stroke();
-    }
-    drawQuad([c3, c2, b2, b3], '#8f5932', '#523018', 2);
-    drawQuad([c0, c1, c2, c3], '#d59a62', '#5c3518', 2.2);
-    const horizontal = w > d * 1.4, planks = horizontal ? Math.max(6, Math.round(w * 2.2)) : Math.max(5, Math.round(d * 2.6));
-    ctx.strokeStyle = 'rgba(94,52,22,0.45)'; ctx.lineWidth = 1.6;
-    for (let i = 1; i < planks; i++) {
-      const t = i / planks;
-      const pA = horizontal ? cam.project(x - hw + w * t, 0.03, z - hd) : cam.project(x - hw, 0.03, z - hd + d * t);
-      const pB = horizontal ? cam.project(x - hw + w * t, 0.03, z + hd) : cam.project(x + hw, 0.03, z - hd + d * t);
-      ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
-    }
-  }
-
-  function drawShipAndTopDock(mapDef) {
-    const sz = mapDef.shipZone, isAurora = mapDef.theme === 'aurora', cel = state.match ? state.match.shipCelebrate : 0;
-    const bob = Math.sin(state.time * 2.5) * 0.06 + (cel > 0 ? Math.sin(cel * 24) * 0.16 : 0);
-    const c = cam.project(sz.x, 0.03, sz.z), rx = sz.r * c.scale, ry = sz.r * c.scale * 0.56, pulse = 1 + Math.sin(state.time * 5) * 0.035;
-
-    ctx.save(); ctx.translate(c.x, c.y);
-    ctx.fillStyle = cel > 0 ? 'rgba(255,222,89,0.48)' : 'rgba(255,112,74,0.18)';
-    ctx.beginPath(); ctx.ellipse(0, 0, rx * pulse, ry * pulse, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#ff5738'; ctx.lineWidth = Math.max(3, c.scale * 0.085);
-    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, c.scale * 0.05); ctx.setLineDash([8, 6]);
-    ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.78, ry * 0.78, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-rx * 0.05, 0, rx * 0.3, ry * 0.25, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(rx * 0.2, 0); ctx.lineTo(rx * 0.36, -ry * 0.22); ctx.lineTo(rx * 0.36, ry * 0.22); ctx.closePath(); ctx.fill();
-    ctx.restore();
-
-    [-2.5, 2.5].forEach(bx => {
-      const bp = cam.project(bx, 0.28, 0.72), s = bp.scale;
-      ctx.save(); ctx.translate(bp.x, bp.y); ctx.fillStyle = '#d39355'; ctx.strokeStyle = '#5e3619'; ctx.lineWidth = 2;
-      roundRectPath(ctx, -s * 0.35, -s * 0.28, s * 0.7, s * 0.56, 5); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-s * 0.32, -s * 0.25); ctx.lineTo(s * 0.32, s * 0.25); ctx.stroke();
-      ctx.restore();
+    // 封面主角超大 3D 手办企鹅（怀抱鲜亮高饱和亮橘扭尾萌鱼！）
+    const heroFish = { ...FISH_TYPES.king, color: '#ff5210', belly: '#fff0d6', fin: '#ffbe18', crown: false, scale: 1.38, wiggle: state.time * 5.0 };
+    buildPenguin3D(renderer, {
+      x: 1.65, y: 0, z: 1.35,
+      facing: Math.PI * 0.58 + Math.sin(state.time * 0.9) * 0.14,
+      palette: PALETTES[state.playerColorIdx],
+      waddle: state.time * 1.6,
+      blinking: Math.sin(state.time * 1.1) > 0.96,
+      scale: 1.72,
+      holdingFrontFish: heroFish
     });
 
-    const sp = cam.project(0, 0.35 + bob, -0.35), s = sp.scale;
-    ctx.save(); ctx.translate(sp.x, sp.y);
-    ctx.fillStyle = '#e94f3d'; ctx.strokeStyle = '#183654'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(-s * 1.9, -s * 0.15); ctx.lineTo(s * 1.9, -s * 0.15); ctx.lineTo(s * 1.55, s * 0.36); ctx.lineTo(-s * 1.55, s * 0.36); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(-s * 1.85, -s * 0.34, s * 3.7, s * 0.21); ctx.strokeRect(-s * 1.85, -s * 0.34, s * 3.7, s * 0.21);
-    ctx.fillStyle = '#fff9ee'; roundRectPath(ctx, -s * 0.78, -s * 1.05, s * 1.56, s * 0.72, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = isAurora ? '#ffe680' : '#4cc6f5'; roundRectPath(ctx, -s * 0.56, -s * 0.88, s * 1.12, s * 0.34, 5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e94f3d'; roundRectPath(ctx, -s * 0.9, -s * 1.18, s * 1.8, s * 0.18, 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffb82e'; ctx.fillRect(s * 0.26, -s * 1.55, s * 0.3, s * 0.38); ctx.strokeRect(s * 0.26, -s * 1.55, s * 0.3, s * 0.38);
-    for (let k = 0; k < 3; k++) {
-      const p = (state.time * 0.7 + k * 0.33) % 1;
-      ctx.fillStyle = `rgba(255,255,255,${(1 - p) * 0.65})`;
-      ctx.beginPath(); ctx.arc(s * (0.41 + p * 0.28), -s * (1.64 + p * 0.62), s * (0.08 + p * 0.12), 0, Math.PI * 2); ctx.fill();
-    }
-    const sFlags = ['#ff5b45', '#ffd230', '#38d3a8', '#44b4ff'];
-    [-1, 1].forEach(side => {
-      ctx.strokeStyle = '#183654'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(side * s * 0.85, -s * 1.05); ctx.lineTo(side * s * 1.85, -s * 0.34); ctx.stroke();
-      for (let i = 1; i <= 3; i++) {
-        const t = i / 4, fx = side * s * (0.85 + t), fy = -s * (1.05 - t * 0.71);
-        ctx.fillStyle = sFlags[(i + (side > 0 ? 1 : 0)) % sFlags.length];
-        ctx.beginPath(); ctx.moveTo(fx - s * 0.08, fy); ctx.lineTo(fx + s * 0.08, fy); ctx.lineTo(fx, fy + s * 0.16); ctx.closePath(); ctx.fill(); ctx.stroke();
-      }
+    const titleFoamPlats = [
+      ...decoPlats,
+      { x: -0.6, z: -4.6, w: 2.35, d: 1.2 },
+      { x: 5.75, z: -4.5, w: 2.2, d: 2.2 },
+      ...titleBergs.map(([ix, , iz, s]) => ({ x: ix, z: iz, w: s * 1.3, d: s * 1.3 }))
+    ];
+    renderer.flushFrame(0.0, state.time, {
+      center: [0, -2], scale: [40, 40], plats: titleFoamPlats, shadowCenter: [1.2, 0, 0.4], shadowRadius: 7.5
     });
-    const badgeY = -s * 0.52;
-    ctx.fillStyle = '#ff5638'; roundRectPath(ctx, -s * 0.76, badgeY - s * 0.22, s * 1.52, s * 0.44, 14); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.font = `900 ${Math.max(12, Math.round(s * 0.25))}px "PingFang SC", "Microsoft YaHei", sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⚓ 装船', 0, badgeY + 1);
-    ctx.restore();
-  }
 
-  function drawBottomDockProps(mapDef) {
-    for (const slot of mapDef.fishSlots) {
-      const p = cam.project(slot.x, 0.03, slot.z), r = 0.58 * p.scale;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.strokeStyle = 'rgba(29,134,198,0.38)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.56, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-    }
-    const tent = cam.project(-4.15, 0.04, 10.65), s = tent.scale;
-    ctx.save(); ctx.translate(tent.x, tent.y);
-    ctx.fillStyle = 'rgba(15,58,92,0.22)'; ctx.beginPath(); ctx.ellipse(0, s * 0.08, s * 0.78, s * 0.24, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#c8874b'; ctx.strokeStyle = '#183654'; ctx.lineWidth = 2;
-    roundRectPath(ctx, -s * 0.62, -s * 0.22, s * 1.24, s * 0.3, 4); ctx.fill(); ctx.stroke();
-    for (let i = 0; i < 4; i++) {
-      const x0 = -s * 0.68 + i * s * 0.34; ctx.fillStyle = i % 2 === 0 ? '#ff5738' : '#ffffff';
-      ctx.beginPath(); ctx.moveTo(x0 + s * 0.06, -s * 0.52); ctx.lineTo(x0 + s * 0.4, -s * 0.52); ctx.lineTo(x0 + s * 0.34, -s * 0.2); ctx.lineTo(x0, -s * 0.2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-    ctx.restore();
-    const crate = cam.project(4.2, 0.06, 10.6), cs = crate.scale;
-    ctx.save(); ctx.translate(crate.x, crate.y); ctx.fillStyle = '#d39355'; ctx.strokeStyle = '#5e3619'; ctx.lineWidth = 2;
-    roundRectPath(ctx, -cs * 0.32, -cs * 0.38, cs * 0.64, cs * 0.46, 5); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-cs * 0.28, -cs * 0.34); ctx.lineTo(cs * 0.28, cs * 0.04); ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawPenguinSprite(ctx, sx, sy, s, opts) {
-    const { palette, facing = -Math.PI * 0.5, waddle = 0, carrying = false, dashing = false, blinking = false, inWater = false, stunned = false, waveHand = false } = opts;
-    const cosF = Math.cos(facing), faceFront = Math.sin(facing) > -0.15;
-    ctx.save(); ctx.translate(sx, sy);
-    if (inWater) { ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(2, s * 0.05); ctx.beginPath(); ctx.ellipse(0, 0, s * 0.55, s * 0.24, 0, 0, Math.PI * 2); ctx.stroke(); }
-    ctx.translate(0, dashing ? 0 : -Math.abs(Math.sin(waddle)) * s * 0.06);
-    ctx.rotate(dashing ? 0 : Math.sin(waddle) * 0.09);
-    if (dashing) ctx.scale(1.22, 0.72);
-    const lw = Math.max(2, s * 0.055); ctx.strokeStyle = '#142c47'; ctx.lineWidth = lw; ctx.lineJoin = 'round';
-    if (!inWater) {
-      const fL = Math.sin(waddle) * s * 0.07; ctx.fillStyle = '#ff9824';
-      ctx.beginPath(); ctx.ellipse(-s * 0.18, -s * 0.03 + fL, s * 0.14, s * 0.08, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(s * 0.18, -s * 0.03 - fL, s * 0.14, s * 0.08, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    }
-    const bodyG = ctx.createRadialGradient(-s * 0.14, -s * 0.65, s * 0.08, 0, -s * 0.48, s * 0.58);
-    bodyG.addColorStop(0, '#3e536b'); bodyG.addColorStop(0.55, '#203147'); bodyG.addColorStop(1, '#142133');
-    ctx.fillStyle = bodyG; ctx.beginPath(); ctx.ellipse(0, -s * 0.48, s * 0.44, s * 0.46, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    [-1, 1].forEach(dir => {
-      ctx.save(); ctx.translate(dir * s * 0.39, -s * 0.52);
-      ctx.rotate(dir * (carrying ? -0.85 : (dir === 1 && waveHand ? -1.1 + Math.sin(state.time * 7) * 0.3 : 0.35)));
-      ctx.fillStyle = '#1e3046'; ctx.beginPath(); ctx.ellipse(dir * s * 0.06, s * 0.09, s * 0.11, s * 0.22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    });
-    const faceOffX = cosF * s * 0.15;
-    if (faceFront) {
-      ctx.fillStyle = '#fffdf9'; ctx.beginPath(); ctx.ellipse(faceOffX * 0.65, -s * 0.42, s * 0.32, s * 0.33, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,126,146,0.55)';
-      ctx.beginPath(); ctx.ellipse(faceOffX - s * 0.18, -s * 0.56, s * 0.075, s * 0.045, 0, 0, Math.PI * 2); ctx.ellipse(faceOffX + s * 0.18, -s * 0.56, s * 0.075, s * 0.045, 0, 0, Math.PI * 2); ctx.fill();
-      [-0.14, 0.14].forEach(ex => {
-        const px = faceOffX + ex * s, py = -s * 0.63;
-        if (blinking || stunned) { ctx.strokeStyle = '#142133'; ctx.lineWidth = Math.max(2, s * 0.05); ctx.beginPath(); ctx.arc(px, py + s * 0.01, s * 0.055, Math.PI, Math.PI * 2); ctx.stroke(); }
-        else { ctx.fillStyle = '#121d2b'; ctx.beginPath(); ctx.arc(px, py, s * 0.06, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px - s * 0.02, py - s * 0.02, s * 0.023, 0, Math.PI * 2); ctx.fill(); }
-      });
-      ctx.fillStyle = '#ff981f'; ctx.strokeStyle = '#142c47'; ctx.lineWidth = Math.max(1.5, s * 0.04);
-      ctx.beginPath(); ctx.ellipse(faceOffX, -s * 0.55, s * 0.105, s * 0.062, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    }
-    ctx.fillStyle = palette.scarf; ctx.strokeStyle = '#142c47'; ctx.lineWidth = lw * 0.85;
-    roundRectPath(ctx, -s * 0.36, -s * 0.45, s * 0.72, s * 0.14, s * 0.07); ctx.fill(); ctx.stroke();
-    const scSide = cosF >= 0 ? -1 : 1;
-    ctx.save(); ctx.translate(scSide * s * 0.24, -s * 0.36); ctx.rotate(scSide * (0.25 + Math.sin(state.time * 6 + waddle) * 0.15));
-    roundRectPath(ctx, -s * 0.07, 0, s * 0.14, s * 0.22, s * 0.05); ctx.fill(); ctx.stroke(); ctx.restore();
-    const hatG = ctx.createRadialGradient(-s * 0.12, -s * 0.94, s * 0.05, 0, -s * 0.82, s * 0.42);
-    hatG.addColorStop(0, palette.hat); hatG.addColorStop(1, palette.hatDark);
-    ctx.fillStyle = hatG; ctx.beginPath(); ctx.arc(0, -s * 0.75, s * 0.36, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = palette.stripe; roundRectPath(ctx, -s * 0.4, -s * 0.81, s * 0.8, s * 0.14, s * 0.07); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, -s * 1.13, s * 0.115, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    if (stunned) {
-      for (let i = 0; i < 3; i++) {
-        const a = state.time * 7 + i * (Math.PI * 2 / 3); ctx.fillStyle = '#ffe254';
-        ctx.beginPath(); ctx.arc(Math.cos(a) * s * 0.38, -s * 1.24 + Math.sin(a) * s * 0.1, s * 0.07, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-    ctx.restore();
-  }
-
-  function drawFishSprite(ctx, sx, sy, s, fish, flip = 1) {
-    const fs = s * 0.42 * fish.scale, wag = Math.sin(fish.wiggle) * 0.22;
-    ctx.save(); ctx.translate(sx, sy); ctx.scale(flip, 1);
-    ctx.strokeStyle = '#183654'; ctx.lineWidth = Math.max(1.8, fs * 0.09); ctx.lineJoin = 'round';
-    ctx.save(); ctx.translate(-fs * 0.72, 0); ctx.rotate(wag); ctx.fillStyle = fish.fin;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-fs * 0.56, -fs * 0.46); ctx.quadraticCurveTo(-fs * 0.32, 0, -fs * 0.56, fs * 0.46); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = fish.fin; ctx.beginPath(); ctx.moveTo(-fs * 0.2, -fs * 0.42); ctx.quadraticCurveTo(fs * 0.05, -fs * 0.82, fs * 0.34, -fs * 0.36); ctx.closePath(); ctx.fill(); ctx.stroke();
-    const fg = ctx.createLinearGradient(0, -fs * 0.5, 0, fs * 0.5); fg.addColorStop(0, fish.color); fg.addColorStop(0.62, fish.color); fg.addColorStop(1, fish.belly);
-    ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(0, 0, fs * 0.82, fs * 0.48, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    if (fish.type === 'blue') {
-      ctx.fillStyle = 'rgba(20,62,118,0.35)';
-      for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.ellipse(k * fs * 0.24 - fs * 0.08, -fs * 0.24, fs * 0.08, fs * 0.18, 0.25, 0, Math.PI * 2); ctx.fill(); }
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.ellipse(fs * 0.05, -fs * 0.22, fs * 0.42, fs * 0.1, -0.06, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = fish.fin; ctx.beginPath(); ctx.ellipse(-fs * 0.04, fs * 0.18, fs * 0.2, fs * 0.11, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(fs * 0.44, -fs * 0.08, fs * 0.17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#142235'; ctx.beginPath(); ctx.arc(fs * 0.48, -fs * 0.08, fs * 0.09, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(fs * 0.45, -fs * 0.11, fs * 0.035, 0, Math.PI * 2); ctx.fill();
-    if (fish.crown) {
-      ctx.save(); ctx.translate(fs * 0.18, -fs * 0.56); ctx.rotate(0.12); ctx.fillStyle = '#ffd93b';
-      ctx.beginPath(); ctx.moveTo(-fs * 0.28, fs * 0.12); ctx.lineTo(-fs * 0.34, -fs * 0.22); ctx.lineTo(-fs * 0.1, -fs * 0.04); ctx.lineTo(0, -fs * 0.3); ctx.lineTo(fs * 0.1, -fs * 0.04); ctx.lineTo(fs * 0.34, -fs * 0.22); ctx.lineTo(fs * 0.28, fs * 0.12); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  function drawSealSprite(ctx, sx, sy, s, seal) {
-    ctx.save(); ctx.translate(sx, sy); ctx.scale(Math.cos(seal.facing) >= 0 ? 1 : -1, 1);
-    ctx.fillStyle = 'rgba(18,60,96,0.24)'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.58, s * 0.22, 0, 0, Math.PI * 2); ctx.fill();
-    const sq = 1 + Math.sin(seal.wobble) * 0.05; ctx.scale(sq, 2 - sq);
-    ctx.strokeStyle = '#1a324d'; ctx.lineWidth = Math.max(2, s * 0.05);
-    ctx.fillStyle = '#6c859e'; ctx.beginPath(); ctx.ellipse(-s * 0.52, -s * 0.15, s * 0.2, s * 0.11, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    const sg = ctx.createRadialGradient(s * 0.1, -s * 0.36, s * 0.06, 0, -s * 0.22, s * 0.62);
-    sg.addColorStop(0, '#a8bfd4'); sg.addColorStop(0.65, '#7e97b0'); sg.addColorStop(1, '#5d7791');
-    ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(0, -s * 0.24, s * 0.52, s * 0.28, -0.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(s * 0.34, -s * 0.38, s * 0.24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#dce8f2'; ctx.beginPath(); ctx.ellipse(s * 0.45, -s * 0.32, s * 0.11, s * 0.075, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#182b40'; ctx.beginPath(); ctx.arc(s * 0.49, -s * 0.36, s * 0.042, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(s * 0.37, -s * 0.43, s * 0.045, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(s * 0.36, -s * 0.44, s * 0.017, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#6c859e'; ctx.beginPath(); ctx.ellipse(s * 0.12, -s * 0.12, s * 0.15, s * 0.08, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawAimTrajectory(p) {
-    if (!p.aiming || !p.holdingFish) return;
-    const f = p.holdingFish, arc = computeThrowArc(f.x, f.z, p.aimX, p.aimZ, getMaxThrowRange(f));
-    const ship = state.match.mapDef.shipZone, inShip = Math.hypot(arc.targetX - ship.x, arc.targetZ - ship.z) <= ship.r + 0.32;
-    const accent = inShip ? '#3bf59f' : '#ffe047';
-    for (let i = 1; i <= 16; i++) {
-      const t = (i / 16) * arc.flightTime;
-      const pr = cam.project(f.x + arc.vx * t, Math.max(0.05, arc.startY + arc.vy * t - 0.5 * arc.gravity * t * t), f.z + arc.vz * t);
-      ctx.fillStyle = accent; ctx.strokeStyle = '#183654'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, Math.max(3, pr.scale * 0.065), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    }
-    const land = cam.project(arc.targetX, 0.05, arc.targetZ), lr = 0.56 * land.scale;
-    ctx.save(); ctx.translate(land.x, land.y);
-    ctx.fillStyle = inShip ? 'rgba(59,245,159,0.28)' : 'rgba(255,224,71,0.25)';
-    ctx.beginPath(); ctx.ellipse(0, 0, lr, lr * 0.56, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 0, lr, lr * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
-    if (inShip) {
-      ctx.fillStyle = '#143658'; roundRectPath(ctx, -46, -lr * 0.9 - 14, 92, 22, 10); ctx.fill();
-      ctx.fillStyle = '#73ffb7'; ctx.font = '900 12px "PingFang SC", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('直达装船！', 0, -lr * 0.9 - 3);
-    }
-    ctx.restore();
-  }
-
-  function drawNameplateAndBubble(p, pr) {
-    const s = pr.scale;
-    if (p.role === 'p1' || p.role === 'p2') {
-      const gp = cam.project(p.x, 0.03, p.z);
-      ctx.save(); ctx.strokeStyle = p.role === 'p1' ? '#ffca28' : '#35e8c2'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gp.scale * 0.44, gp.scale * 0.24, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-    }
-    const headY = pr.y - s * (p.holdingFish ? 1.88 : 1.38);
-    ctx.save();
-    const label = p.role === 'p1' ? `★ ${p.name}` : (p.role === 'p2' ? `2P ${p.name}` : p.name);
-    ctx.font = '800 12px "PingFang SC", "Microsoft YaHei", sans-serif';
-    const tw = ctx.measureText(label).width;
-    ctx.fillStyle = 'rgba(20,44,71,0.72)'; roundRectPath(ctx, pr.x - tw * 0.5 - 8, headY - 10, tw + 16, 20, 10); ctx.fill();
-    ctx.fillStyle = p.role === 'p1' ? '#ffe066' : '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, pr.x, headY);
-    if (p.bubble) {
-      const by = headY - 26; ctx.font = '900 13px "PingFang SC", "Microsoft YaHei", sans-serif';
-      const bw = ctx.measureText(p.bubble).width + 20;
-      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#183654'; ctx.lineWidth = 2.2;
-      roundRectPath(ctx, pr.x - bw * 0.5, by - 13, bw, 26, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#183654'; ctx.fillText(p.bubble, pr.x, by);
-    }
-    ctx.restore();
-  }
-
-  /* 9. 标题与大厅场景渲染 */
-  function drawHarborDecorSky(w, h) {
-    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.6);
-    sky.addColorStop(0, '#9be0ff'); sky.addColorStop(0.55, '#d6f4ff'); sky.addColorStop(1, '#eefaff');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h * 0.58);
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    [[0.16, 0.16, 48], [0.48, 0.12, 42], [0.76, 0.18, 56]].forEach(([rx, ry, r], idx) => {
-      const cx = w * rx + Math.sin(state.time * 0.25 + idx) * 18, cy = h * ry;
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.arc(cx + r * 0.8, cy + 5, r * 0.72, 0, Math.PI * 2); ctx.arc(cx - r * 0.75, cy + 8, r * 0.66, 0, Math.PI * 2); ctx.fill();
-    });
-    ctx.fillStyle = '#c2e8fb';
-    ctx.beginPath(); ctx.moveTo(0, h * 0.54); ctx.lineTo(w * 0.14, h * 0.34); ctx.lineTo(w * 0.28, h * 0.48); ctx.lineTo(w * 0.46, h * 0.31); ctx.lineTo(w * 0.66, h * 0.47); ctx.lineTo(w * 0.85, h * 0.33); ctx.lineTo(w, h * 0.5); ctx.lineTo(w, h * 0.6); ctx.lineTo(0, h * 0.6); ctx.closePath(); ctx.fill();
-    const sea = ctx.createLinearGradient(0, h * 0.5, 0, h);
-    sea.addColorStop(0, '#55cdf2'); sea.addColorStop(0.5, '#269ed6'); sea.addColorStop(1, '#167db0');
-    ctx.fillStyle = sea; ctx.fillRect(0, h * 0.5, w, h * 0.5);
-    for (let i = 0; i < 6; i++) {
-      const ix = (i * 0.19 + 0.06) * w + Math.sin(state.time * 0.7 + i) * 10, iy = h * (0.56 + (i % 3) * 0.08), iw = 74 + (i % 2) * 32;
-      ctx.fillStyle = '#8ad3f5'; roundRectPath(ctx, ix - iw * 0.5, iy + 6, iw, 20, 8); ctx.fill();
-      ctx.fillStyle = '#f2fbff'; roundRectPath(ctx, ix - iw * 0.5, iy, iw, 16, 8); ctx.fill();
-    }
-    ctx.save(); ctx.translate(w * 0.51, h * 0.495 + Math.sin(state.time * 2) * 3); ctx.strokeStyle = '#183654'; ctx.lineWidth = 2.5;
-    ctx.fillStyle = '#ef5540'; ctx.beginPath(); ctx.moveTo(-48, 0); ctx.lineTo(48, 0); ctx.lineTo(36, 18); ctx.lineTo(-36, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; roundRectPath(ctx, -22, -26, 44, 26, 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#53c7f5'; ctx.fillRect(-14, -20, 28, 12); ctx.restore();
-
-    ctx.save(); ctx.translate(w * 0.86, h * 0.49); ctx.strokeStyle = '#183654'; ctx.lineWidth = 2.8;
-    for (let i = 0; i < 5; i++) {
-      const y0 = -i * 22, w0 = 36 - i * 3.5, w1 = 36 - (i + 1) * 3.5;
-      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#ff5240';
-      ctx.beginPath(); ctx.moveTo(-w0, y0); ctx.lineTo(w0, y0); ctx.lineTo(w1, y0 - 22); ctx.lineTo(-w1, y0 - 22); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-    ctx.fillStyle = '#ffe566'; ctx.fillRect(-16, -132, 32, 22); ctx.strokeRect(-16, -132, 32, 22);
-    ctx.fillStyle = '#ff5240'; ctx.beginPath(); ctx.moveTo(-24, -132); ctx.lineTo(24, -132); ctx.lineTo(0, -158); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.restore();
-
-    ctx.save();
-    const xStart = w * 0.22, xEnd = w * 0.84;
-    ctx.strokeStyle = '#183654'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(xStart, -4); ctx.quadraticCurveTo((xStart + xEnd) * 0.5, 62, xEnd, -4); ctx.stroke();
-    const flagColors = ['#ff5b45', '#ffd230', '#38d3a8', '#3da9fc', '#ff7fb0'];
+    // 标题页上方 3D 感小彩旗装饰（避开顶部按钮）
+    const w = renderer.width;
+    uiCtx.save();
+    const x0 = w * 0.22, x1 = w * 0.84;
+    uiCtx.strokeStyle = '#183654'; uiCtx.lineWidth = 2.4;
+    uiCtx.beginPath(); uiCtx.moveTo(x0, -4); uiCtx.quadraticCurveTo((x0 + x1) * 0.5, 58, x1, -4); uiCtx.stroke();
+    const fc = ['#ff5b45', '#ffd230', '#38d3a8', '#3da9fc', '#ff7fb0'];
     for (let i = 1; i <= 11; i++) {
-      const t = i / 12, fx = xStart + (xEnd - xStart) * t, fy = (1 - t) * (1 - t) * (-4) + 2 * (1 - t) * t * 62 + t * t * (-4);
-      ctx.fillStyle = flagColors[i % flagColors.length];
-      ctx.beginPath(); ctx.moveTo(fx - 11, fy); ctx.lineTo(fx + 11, fy); ctx.lineTo(fx + Math.sin(state.time * 3 + i) * 2.5, fy + 24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const t = i / 12, fx = x0 + (x1 - x0) * t, fy = (1-t)*(1-t)*(-4) + 2*(1-t)*t*58 + t*t*(-4);
+      uiCtx.fillStyle = fc[i % fc.length];
+      uiCtx.beginPath(); uiCtx.moveTo(fx - 11, fy); uiCtx.lineTo(fx + 11, fy); uiCtx.lineTo(fx + Math.sin(state.time * 3 + i) * 2.5, fy + 24); uiCtx.closePath();
+      uiCtx.fill(); uiCtx.stroke();
     }
-    ctx.restore();
+    uiCtx.restore();
   }
 
-  function renderTitleScene(w, h) {
-    drawHarborDecorSky(w, h);
-    ctx.fillStyle = '#eefaff'; ctx.strokeStyle = '#92d2f0'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(w * 0.68, h * 0.98, w * 0.46, h * 0.25, -0.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    const px = w > 720 ? w * 0.69 : w * 0.74, py = h * 0.84, ps = Math.min(w, h) * 0.35;
-    drawPenguinSprite(ctx, px, py, ps, { palette: PALETTES[state.playerColorIdx], facing: Math.PI * 0.5, waddle: state.time * 1.6, blinking: Math.sin(state.time * 1.1) > 0.96 });
-    const heroFish = { ...FISH_TYPES.king, color: '#ff6642', belly: '#ffe8cf', fin: '#ffbe4a', crown: false, scale: 1.18, wiggle: state.time * 5.2 };
-    drawFishSprite(ctx, px - ps * 0.02, py - ps * 0.17 + Math.sin(state.time * 2.5) * 3.5, ps * 0.76, heroFish, -1);
-  }
+  function render3DLobby() {
+    const isAurora = MAPS[state.mapIndex].theme === 'aurora';
+    renderer.setCamera([0, 3.15, 9.2], [0, 0.95, 0.2], 37);
+    renderer.beginFrame();
 
-  function renderLobbyScene(w, h) {
-    drawHarborDecorSky(w, h);
-    ctx.fillStyle = '#effaff'; ctx.strokeStyle = '#8ccdf0'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(0, h * 0.66); ctx.quadraticCurveTo(w * 0.5, h * 0.61, w, h * 0.66); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill(); ctx.stroke();
-    const spacing = Math.min(w * 0.2, 224), startX = w * 0.5 - spacing * 1.5, py = h * 0.7, ps = Math.min(w * 0.16, h * 0.23, 148);
+    const dock = { x: 0, z: 0.75, w: 9.8, d: 4.2, kind: 'dock_bot' };
+    buildIcePlatform3D(renderer, dock);
+    // 远景 3D 渔船、灯塔、冰山、木箱与救生圈
+    buildFishingBoat3D(renderer, -0.35, -0.22, -4.4, 0.92, 0.18, isAurora, 0);
+    buildLighthouse3D(renderer, 5.1, -0.15, -4.8, 0.95, isAurora);
+    const lobbyBergs = [[-5.8, -0.1, -9.0, 2.7], [1.6, -0.1, -10.8, 2.9], [6.8, -0.1, -9.2, 2.4]];
+    lobbyBergs.forEach(([ix, iy, iz, s]) => {
+      renderer.push(); renderer.translate(ix, iy, iz); renderer.scale(s, s * 1.1, s);
+      renderer.drawMesh(renderer.geo.iceberg, '#ffffff', { color2: '#89d4f7', matType: 2, gloss: 0.3, castShadow: false });
+      renderer.pop();
+    });
+    buildCrate3D(renderer, -4.42, 0, -0.05, 0.66, 0.22);
+    buildCrate3D(renderer, 4.42, 0, -0.05, 0.60, -0.25);
+
+    // 4 只 3D 企鹅一字排开站在雪白码头上挥手！
+    const spacing = 1.95;
     state.crew.forEach((c, idx) => {
-      const cx = startX + idx * spacing;
+      const cx = (idx - 1.5) * spacing;
       if (c.role === 'off') {
-        ctx.save(); ctx.strokeStyle = 'rgba(24,54,84,0.25)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
-        ctx.beginPath(); ctx.ellipse(cx, py, ps * 0.45, ps * 0.18, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); return;
+        renderer.push(); renderer.translate(cx, 0.04, 0.9); renderer.scale(0.56, 0.18, 0.56);
+        renderer.drawMesh(renderer.geo.torusThin, '#7ebde0', { gloss: 0.2, castShadow: false });
+        renderer.pop();
+        return;
       }
-      ctx.fillStyle = 'rgba(18,62,98,0.2)'; ctx.beginPath(); ctx.ellipse(cx, py + 4, ps * 0.44, ps * 0.16, 0, 0, Math.PI * 2); ctx.fill();
-      drawPenguinSprite(ctx, cx, py, ps, {
+      buildPenguin3D(renderer, {
+        x: cx, y: 0, z: 0.9,
+        facing: Math.PI * 0.5 + Math.sin(state.time * 1.2 + idx) * 0.24,
         palette: PALETTES[c.role === 'p1' ? state.playerColorIdx : c.colorIdx],
-        facing: Math.PI * 0.5 + Math.sin(state.time * 1.2 + idx) * 0.22,
-        waddle: state.time * 2.2 + idx * 1.3, blinking: Math.sin(state.time * 1.3 + idx * 2.1) > 0.96, waveHand: idx % 2 === 1
+        waddle: state.time * 2.1 + idx * 1.3,
+        blinking: Math.sin(state.time * 1.3 + idx * 2.1) > 0.96,
+        waveHand: idx % 2 === 1,
+        scale: 1.18
       });
+    });
+
+    const lobbyFoamPlats = [
+      dock,
+      { x: -0.35, z: -4.4, w: 2.55, d: 1.25 },
+      { x: 5.1, z: -4.8, w: 2.2, d: 2.2 },
+      ...lobbyBergs.map(([ix, , iz, s]) => ({ x: ix, z: iz, w: s * 1.25, d: s * 1.25 }))
+    ];
+    renderer.flushFrame(isAurora ? 1.0 : 0.0, state.time, {
+      center: [0, -1], scale: [40, 40], plats: lobbyFoamPlats, shadowCenter: [0, 0, 0.6], shadowRadius: 8.5
     });
   }
 
-  function renderMatchScene(w, h) {
+  function render3DMatch() {
     const m = state.match; if (!m) return;
     const isAurora = m.mapDef.theme === 'aurora';
-    drawOceanBackground(w, h, m.mapDef.theme);
-    [...m.platforms].sort((a, b) => a.z - b.z).forEach(pl => {
-      if (pl.kind === 'bridge') drawBridge3D(pl.x, pl.z, pl.w, pl.d);
-      else drawIceBlock3D(pl.x, pl.z, pl.w, pl.d, pl.kind === 'ice' ? 0.42 : 0.48, isAurora, false);
-    });
-    drawShipAndTopDock(m.mapDef);
-    drawBottomDockProps(m.mapDef);
+    const aspect = renderer.width / Math.max(1, renderer.height);
+    const extra = aspect < 1.38 ? (1.38 - aspect) * 5.8 : 0;
+    renderer.setCamera([0, 12.2 + extra * 0.72, 16.5 + extra * 0.85], [0, 0.0, 5.45], 38);
+    renderer.beginFrame();
 
-    const drawList = [];
-    for (const s of m.seals) drawList.push({ z: s.z, draw: () => { const pr = cam.project(s.x, 0, s.z); drawSealSprite(ctx, pr.x, pr.y, pr.scale, s); } });
+    // 1. 远方装饰雪山 + 两侧浮冰 + 鲸鱼 + 航标灯浮筒
+    [[-10.5, -0.15, -4.5, 2.6], [10.8, -0.15, -4.2, 2.8], [-11.2, -0.15, 4.5, 2.2], [11.4, -0.15, 5.2, 2.3]].forEach(([ix, iy, iz, s]) => {
+      renderer.push(); renderer.translate(ix, iy, iz); renderer.scale(s, s * 1.1, s);
+      renderer.drawMesh(renderer.geo.iceberg, '#ffffff', { color2: '#7dcdf5', matType: 2, gloss: 0.3, castShadow: false });
+      renderer.pop();
+    });
+    for (const bf of state.bgFloes) buildIcePlatform3D(renderer, bf);
+    for (const wh of state.whales) buildWhale3D(renderer, wh, isAurora);
+    for (const b of state.buoys) buildBuoy3D(renderer, b, isAurora);
+
+    // 2. 所有实战浮冰与 3D 木桥
+    for (const pl of m.platforms) {
+      if (pl.kind === 'bridge') buildBridge3D(renderer, pl);
+      else buildIcePlatform3D(renderer, pl);
+    }
+
+    // 3. 顶部装船红白立体标靶圆环 + 3D 渔船 + 木箱 + 右后小灯塔
+    const sz = m.mapDef.shipZone;
+    const pulse = 1 + Math.sin(state.time * 5.0) * 0.035;
+    renderer.push();
+    renderer.translate(sz.x, 0.04, sz.z);
+    renderer.scale(sz.r * pulse, 0.25, sz.r * pulse);
+    renderer.drawMesh(renderer.geo.torusThin, m.shipCelebrate > 0 ? '#ffd83b' : '#ff5538', { gloss: 0.5, emissive: m.shipCelebrate > 0 ? 0.45 : 0.16, castShadow: false });
+    renderer.pop();
+    renderer.push();
+    renderer.translate(sz.x, 0.035, sz.z);
+    renderer.scale(sz.r * 0.72, 0.2, sz.r * 0.72);
+    renderer.drawMesh(renderer.geo.torusThin, '#ffffff', { gloss: 0.3, emissive: 0.15, castShadow: false });
+    renderer.pop();
+
+    buildFishingBoat3D(renderer, 0, -0.18, -0.55, 1.05, 0, isAurora, m.shipCelebrate);
+    buildLighthouse3D(renderer, 5.75, -0.18, -0.55, 0.56, isAurora);
+    buildCrate3D(renderer, -2.55, 0, 0.72, 0.62, 0.15);
+    buildCrate3D(renderer, 2.55, 0, 0.72, 0.62, -0.2);
+
+    // 4. 底部起点 4 个刷鱼光环 + 3D 红白斜顶遮阳鱼摊 + 补给木箱
+    for (const slot of m.mapDef.fishSlots) {
+      renderer.push();
+      renderer.translate(slot.x, 0.03, slot.z);
+      renderer.scale(0.62, 0.15, 0.62);
+      renderer.drawMesh(renderer.geo.torusThin, '#63c5f2', { gloss: 0.3, emissive: 0.15, castShadow: false });
+      renderer.pop();
+    }
+    buildDockStall3D(renderer, -4.05, 0, 10.62);
+    buildCrate3D(renderer, 4.15, 0, 10.62, 0.62, 0.12);
+
+    // 5. 3D 胖海豹
+    for (const s of m.seals) buildSeal3D(renderer, s);
+
+    // 6. 3D 企鹅（含脚底主角识别光环）
+    for (const p of m.penguins) {
+      if (p.role === 'p1' || p.role === 'p2') {
+        renderer.push();
+        renderer.translate(p.x, 0.035, p.z);
+        renderer.scale(0.55, 0.18, 0.55);
+        renderer.drawMesh(renderer.geo.torusThin, p.role === 'p1' ? '#ffcf33' : '#35e8c2', { emissive: 0.35, castShadow: false });
+        renderer.pop();
+      }
+      buildPenguin3D(renderer, {
+        x: p.x, y: p.y, z: p.z, facing: p.facing, palette: p.palette,
+        waddle: p.waddle, carrying: !!p.holdingFish, dashing: p.dashTimer > 0,
+        blinking: p.blinkTimer < 0, stunned: p.stunTimer > 0, scale: 1.0
+      });
+    }
+
+    // 7. 3D 肥美大鱼
     for (const f of m.fishes) {
       if (f.state === 'shipped') continue;
-      drawList.push({
-        z: f.z + (f.state === 'carried' ? 0.08 : 0),
-        draw: () => {
-          const gp = cam.project(f.x, 0.03, f.z), pr = cam.project(f.x, f.y + 0.14 + (f.state === 'idle' ? Math.sin(f.bob) * 0.04 : 0), f.z);
-          const sh = Math.max(0.35, 1 - f.y * 0.18);
-          ctx.fillStyle = 'rgba(15,52,84,0.24)'; ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gp.scale * 0.38 * f.scale * sh, gp.scale * 0.18 * f.scale * sh, 0, 0, Math.PI * 2); ctx.fill();
-          drawFishSprite(ctx, pr.x, pr.y, pr.scale, f, Math.cos(f.rot) >= 0 ? 1 : -1);
-          if (f.state === 'idle') {
-            ctx.save(); ctx.font = '900 12px "PingFang SC", sans-serif';
-            const ty = pr.y - pr.scale * (0.45 * f.scale + 0.15);
-            ctx.fillStyle = f.crown ? '#ffd638' : '#ffffff'; ctx.strokeStyle = '#183654'; ctx.lineWidth = 2;
-            roundRectPath(ctx, pr.x - 16, ty - 10, 32, 20, 9); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#183654'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`+${f.points}`, pr.x, ty + 0.5); ctx.restore();
-          }
-        }
+      const fy = f.state === 'idle' ? 0.34 + Math.sin(f.bob) * 0.06 : f.y;
+      buildFish3D(renderer, {
+        x: f.x, y: fy, z: f.z,
+        rotY: -f.rot, rotZ: f.state === 'thrown' ? Math.sin(f.airAge * 10) * 0.4 : 0,
+        fish: f, scale: 1.0
       });
     }
-    for (const p of m.penguins) {
-      drawList.push({
-        z: p.z,
-        draw: () => {
-          const gp = cam.project(p.x, 0.03, p.z), pr = cam.project(p.x, p.y, p.z);
-          if (p.waterTimer <= 0) {
-            const sh = Math.max(0.4, 1 - p.y * 0.22);
-            ctx.fillStyle = 'rgba(15,52,84,0.26)'; ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gp.scale * 0.38 * sh, gp.scale * 0.18 * sh, 0, 0, Math.PI * 2); ctx.fill();
-          }
-          drawPenguinSprite(ctx, pr.x, pr.y, pr.scale * 0.92, {
-            palette: p.palette, facing: p.facing, waddle: p.waddle, carrying: !!p.holdingFish,
-            dashing: p.dashTimer > 0, blinking: p.blinkTimer < 0, inWater: p.waterTimer > 0, stunned: p.stunTimer > 0
-          });
-          drawNameplateAndBubble(p, pr);
-        }
-      });
-    }
-    drawList.sort((a, b) => a.z - b.z).forEach(it => it.draw());
 
-    for (const p of m.penguins) if (p.aiming) drawAimTrajectory(p);
-    if (m.windStreaks.length > 0) {
-      ctx.save(); ctx.lineCap = 'round';
-      for (const ws of m.windStreaks) {
-        const p1 = cam.project(ws.x, ws.y, ws.z), p2 = cam.project(ws.x - Math.sign(ws.speed) * ws.len, ws.y, ws.z);
-        ctx.strokeStyle = `rgba(215,248,255,${ws.alpha})`; ctx.lineWidth = Math.max(2, p1.scale * 0.055);
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-      }
-      ctx.restore();
-    }
+    // 8. 3D 体积粒子（彩纸方块与水花雪珠）
     for (const pt of m.particles) {
-      const pr = cam.project(pt.x, pt.y, pt.z); ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife)); ctx.translate(pr.x, pr.y); ctx.fillStyle = pt.color;
-      if (pt.confetti) { ctx.rotate(pt.rot); ctx.fillRect(-pt.size * 0.6, -pt.size * 0.35, pt.size * 1.2, pt.size * 0.7); }
-      else { ctx.beginPath(); ctx.arc(0, 0, pt.size, 0, Math.PI * 2); ctx.fill(); }
-      ctx.restore();
+      const sc = pt.size * Math.max(0.2, pt.life / pt.maxLife);
+      renderer.push();
+      renderer.translate(pt.x, pt.y, pt.z);
+      if (pt.confetti) {
+        renderer.rotX(pt.rot); renderer.rotY(pt.rot * 0.7);
+        renderer.scale(sc * 1.4, sc * 0.35, sc);
+        renderer.drawMesh(renderer.geo.box, pt.color, { gloss: 0.4, emissive: 0.2, castShadow: false });
+      } else {
+        renderer.scale(sc, sc, sc);
+        renderer.drawMesh(renderer.geo.sphereLow, pt.color, { gloss: 0.5, emissive: 0.15, castShadow: false });
+      }
+      renderer.pop();
     }
+
+    // 提交两遍 WebGL2 渲染（Shadow Map + 天空/焦散海面/手办实体）
+    const matchFoamPlats = [
+      ...m.platforms,
+      ...state.bgFloes,
+      { x: 0, z: -0.55, w: 2.9, d: 1.4 },
+      { x: 5.75, z: -0.55, w: 1.45, d: 1.45 }
+    ];
+    renderer.flushFrame(isAurora ? 1.0 : 0.0, state.time, {
+      center: [0, 5.5], scale: [34, 34], plats: matchFoamPlats,
+      shadowCenter: [0, 0, 5.6], shadowRadius: 9.8
+    });
+
+    // ===== 2D 锐利中文信息与瞄准抛物线叠加层 =====
+    renderMatchOverlay2D(m);
+  }
+
+  function renderMatchOverlay2D(m) {
+    const c = uiCtx;
+    const ship = m.mapDef.shipZone;
+
+    // 极夜模式：灯塔旋转暖黄扫海探照光束与星光辉晕
+    if (m.mapDef.theme === 'aurora') {
+      const lamp = renderer.worldToScreen(5.75, 1.50, -0.55);
+      if (lamp) {
+        c.save();
+        const beamAng = Math.PI * 0.78 + Math.sin(state.time * 0.85) * 0.52;
+        const beamLen = 290;
+        const grad = c.createRadialGradient(lamp.x, lamp.y, 4, lamp.x, lamp.y, beamLen);
+        grad.addColorStop(0, 'rgba(255, 242, 160, 0.42)');
+        grad.addColorStop(0.35, 'rgba(255, 234, 130, 0.16)');
+        grad.addColorStop(1, 'rgba(255, 234, 130, 0.0)');
+        c.fillStyle = grad;
+        c.beginPath();
+        c.moveTo(lamp.x, lamp.y);
+        c.arc(lamp.x, lamp.y, beamLen, beamAng - 0.16, beamAng + 0.16);
+        c.closePath();
+        c.fill();
+        const halo = c.createRadialGradient(lamp.x, lamp.y, 2, lamp.x, lamp.y, 28);
+        halo.addColorStop(0, 'rgba(255, 248, 196, 0.72)');
+        halo.addColorStop(1, 'rgba(255, 248, 196, 0.0)');
+        c.fillStyle = halo;
+        c.beginPath(); c.arc(lamp.x, lamp.y, 28, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+    }
+
+    // 渔船「⚓ 装船」悬浮标牌
+    const shipTag = renderer.worldToScreen(0, 1.88, -0.35);
+    if (shipTag) {
+      c.save();
+      c.fillStyle = '#ff5638'; c.strokeStyle = '#183654'; c.lineWidth = 2.6;
+      roundRect(c, shipTag.x - 42, shipTag.y - 14, 84, 28, 14); c.fill(); c.stroke();
+      c.fillStyle = '#ffffff'; c.font = '900 13px "PingFang SC", "Microsoft YaHei", sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('⚓ 装船', shipTag.x, shipTag.y + 0.5);
+      c.restore();
+    }
+
+    // 未抱起鱼的分值角标（+1 / +2 / +3）
+    for (const f of m.fishes) {
+      if (f.state !== 'idle') continue;
+      const pt = renderer.worldToScreen(f.x, 0.92 + f.scale * 0.22, f.z);
+      if (!pt) continue;
+      c.save();
+      c.fillStyle = f.crown ? '#ffd638' : '#ffffff'; c.strokeStyle = '#183654'; c.lineWidth = 2.2;
+      roundRect(c, pt.x - 17, pt.y - 11, 34, 22, 10); c.fill(); c.stroke();
+      c.fillStyle = '#183654'; c.font = '900 12px "PingFang SC", sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(`+${f.points}`, pt.x, pt.y + 0.5);
+      c.restore();
+    }
+
+    // 瞄准抛物线与落点光环
+    for (const p of m.penguins) {
+      if (!p.aiming || !p.holdingFish) continue;
+      const f = p.holdingFish, arc = computeThrowArc(f.x, f.z, p.aimX, p.aimZ, getMaxThrowRange(f));
+      const inShip = Math.hypot(arc.targetX - ship.x, arc.targetZ - ship.z) <= ship.r + 0.35;
+      const accent = inShip ? '#3bf59f' : '#ffe047';
+      for (let i = 1; i <= 16; i++) {
+        const t = (i / 16) * arc.flightTime;
+        const wx = f.x + arc.vx * t, wy = Math.max(0.08, arc.startY + arc.vy * t - 0.5 * arc.gravity * t * t), wz = f.z + arc.vz * t;
+        const pr = renderer.worldToScreen(wx, wy, wz);
+        if (!pr) continue;
+        c.fillStyle = accent; c.strokeStyle = '#183654'; c.lineWidth = 1.8;
+        c.beginPath(); c.arc(pr.x, pr.y, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
+      }
+      const lp = renderer.worldToScreen(arc.targetX, 0.08, arc.targetZ);
+      if (lp) {
+        c.save(); c.translate(lp.x, lp.y);
+        c.fillStyle = inShip ? 'rgba(59,245,159,0.32)' : 'rgba(255,224,71,0.28)';
+        c.beginPath(); c.ellipse(0, 0, 28, 16, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = accent; c.lineWidth = 3;
+        c.beginPath(); c.ellipse(0, 0, 28, 16, 0, 0, Math.PI * 2); c.stroke();
+        if (inShip) {
+          c.fillStyle = '#143658'; roundRect(c, -44, -36, 88, 22, 10); c.fill();
+          c.fillStyle = '#73ffb7'; c.font = '900 12px "PingFang SC", sans-serif';
+          c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('直达装船！', 0, -25);
+        }
+        c.restore();
+      }
+    }
+
+    // 企鹅头顶昵称牌与对话气泡
+    for (const p of m.penguins) {
+      const hY = p.y + (p.holdingFish ? 2.52 : 1.84);
+      const pr = renderer.worldToScreen(p.x, hY, p.z);
+      if (!pr) continue;
+      c.save();
+      const label = p.role === 'p1' ? `★ ${p.name}` : (p.role === 'p2' ? `2P ${p.name}` : p.name);
+      c.font = '800 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+      const tw = c.measureText(label).width;
+      c.fillStyle = 'rgba(20, 44, 71, 0.78)';
+      roundRect(c, pr.x - tw * 0.5 - 8, pr.y - 10, tw + 16, 20, 10); c.fill();
+      c.fillStyle = p.role === 'p1' ? '#ffe066' : '#ffffff';
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, pr.x, pr.y);
+      if (p.bubble) {
+        const by = pr.y - 26;
+        c.font = '900 13px "PingFang SC", "Microsoft YaHei", sans-serif';
+        const bw = c.measureText(p.bubble).width + 20;
+        c.fillStyle = '#ffffff'; c.strokeStyle = '#183654'; c.lineWidth = 2.2;
+        roundRect(c, pr.x - bw * 0.5, by - 13, bw, 26, 12); c.fill(); c.stroke();
+        c.fillStyle = '#183654'; c.fillText(p.bubble, pr.x, by);
+      }
+      c.restore();
+    }
+
+    // 呼啸横风气流丝带
+    if (m.windStreaks.length > 0) {
+      c.save(); c.lineCap = 'round';
+      for (const ws of m.windStreaks) {
+        const p1 = renderer.worldToScreen(ws.x, ws.y, ws.z);
+        const p2 = renderer.worldToScreen(ws.x - Math.sign(ws.speed) * ws.len, ws.y, ws.z);
+        if (!p1 || !p2) continue;
+        c.strokeStyle = `rgba(218, 249, 255, ${ws.alpha})`; c.lineWidth = 3.2;
+        c.beginPath(); c.moveTo(p1.x, p1.y); c.lineTo(p2.x, p2.y); c.stroke();
+      }
+      c.restore();
+    }
+
+    // 装船/互动飘字
     for (const ft of m.floatTexts) {
-      const pr = cam.project(ft.x, ft.y, ft.z); ctx.save(); ctx.globalAlpha = Math.min(1, ft.life / ft.maxLife * 1.6);
-      ctx.font = `900 ${ft.size}px "PingFang SC", "Microsoft YaHei", sans-serif`; ctx.textAlign = 'center';
-      ctx.strokeStyle = '#183654'; ctx.lineWidth = 4; ctx.strokeText(ft.text, pr.x, pr.y); ctx.fillStyle = ft.color; ctx.fillText(ft.text, pr.x, pr.y); ctx.restore();
+      const pr = renderer.worldToScreen(ft.x, ft.y, ft.z);
+      if (!pr) continue;
+      c.save();
+      c.globalAlpha = Math.min(1, ft.life / ft.maxLife * 1.6);
+      c.font = `900 ${ft.size}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+      c.textAlign = 'center'; c.strokeStyle = '#183654'; c.lineWidth = 4;
+      c.strokeText(ft.text, pr.x, pr.y); c.fillStyle = ft.color; c.fillText(ft.text, pr.x, pr.y);
+      c.restore();
     }
   }
 
-  /* 10. UI 与控制接线 */
+  /* ============================================================================
+   * 9. UI 控制、键鼠输入与主循环
+   * ============================================================================ */
   function setScreen(scr) {
     state.screen = scr;
     document.getElementById('titleScreen').classList.toggle('hidden', scr !== 'title');
@@ -1853,7 +3326,6 @@
       document.getElementById('comboToast').classList.remove('show');
     }
   }
-
   function renderLobbyUI() {
     document.getElementById('lobbyRoomCode').textContent = state.roomCode;
     document.getElementById('lobbyCountTitle').textContent = `码头集合 ${state.crew.filter(c => c.role !== 'off').length}/4`;
@@ -1882,7 +3354,6 @@
       div.appendChild(btn); wrap.appendChild(div);
     });
   }
-
   function showCountdownUI() {
     const m = state.match; if (!m) return;
     const box = document.getElementById('countdownBox');
@@ -1893,9 +3364,7 @@
     else if (m.goBanner > 0) { numEl.textContent = '出发！'; box.classList.add('active'); }
     else box.classList.remove('active');
   }
-
   function formatTime(sec) { const s = Math.max(0, Math.ceil(sec)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
-
   function updateHud() {
     const m = state.match; if (!m) return;
     document.getElementById('hudScore').textContent = `${m.score} / ${m.goal}`;
@@ -1916,7 +3385,6 @@
       }
     }
   }
-
   function showResultModal(victory) {
     const m = state.match, ratio = m.score / Math.max(1, m.goal);
     const stars = victory ? (m.timeLeft >= 60 ? 3 : (m.timeLeft >= 25 ? 2 : 1)) : (ratio >= 0.7 ? 1 : 0);
@@ -1935,7 +3403,6 @@
     document.getElementById('btnResNext').style.display = state.mapIndex < MAPS.length - 1 ? 'inline-flex' : 'none';
     openModal('modalResult');
   }
-
   function openModal(id) { document.getElementById(id).classList.add('open'); }
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
   function syncProfileUI() {
@@ -1952,12 +3419,11 @@
       row.appendChild(s);
     });
   }
-
   function triggerDash(p) {
     if (!p || !state.match || !state.match.started || p.waterTimer > 0 || p.stunTimer > 0 || p.dashCd > 0) return;
     if (p.holdingFish) { emitBubble(p, '抱着鱼滑不动！', 1.1); return; }
     p.dashTimer = 0.28; p.dashCd = 2.4; sfx.playDash();
-    spawnParticles(p.x, 0.12, p.z, 10, { color: '#dff7ff', speed: 2.5, up: 1.8, size: 4, life: 0.38 });
+    spawnParticles(p.x, 0.14, p.z, 10, { color: '#dff7ff', speed: 2.5, up: 1.8, size: 0.12, life: 0.38 });
   }
 
   window.addEventListener('keydown', (e) => {
@@ -1988,15 +3454,15 @@
     if (e.code === 'KeyF' && p1 && p1.aiming && !state.mouse.down) throwCarriedFish(p1, p1.aimX, p1.aimZ);
     if (e.code === 'KeyL' && p2 && p2.aiming) throwCarriedFish(p2, p2.aimX, p2.aimZ);
   });
-  canvas.addEventListener('mousemove', (e) => {
-    const r = canvas.getBoundingClientRect(); state.mouse.x = e.clientX - r.left; state.mouse.y = e.clientY - r.top;
-    const g = cam.screenToGround(state.mouse.x, state.mouse.y, 0); state.mouse.worldX = g.x; state.mouse.worldZ = g.z;
+  inputCatcher.addEventListener('mousemove', (e) => {
+    const r = inputCatcher.getBoundingClientRect(); state.mouse.x = e.clientX - r.left; state.mouse.y = e.clientY - r.top;
+    const g = renderer.screenToGround(state.mouse.x, state.mouse.y, 0); state.mouse.worldX = g.x; state.mouse.worldZ = g.z;
   });
-  canvas.addEventListener('mousedown', (e) => {
+  inputCatcher.addEventListener('mousedown', (e) => {
     sfx.unlock();
     if (state.screen !== 'playing' || state.paused || !state.match || !state.match.started) return;
     const p1 = state.match.penguins.find(p => p.role === 'p1'); if (!p1) return;
-    const r = canvas.getBoundingClientRect(), g = cam.screenToGround(e.clientX - r.left, e.clientY - r.top, 0);
+    const r = inputCatcher.getBoundingClientRect(), g = renderer.screenToGround(e.clientX - r.left, e.clientY - r.top, 0);
     state.mouse.worldX = g.x; state.mouse.worldZ = g.z;
     if (e.button === 0) { state.mouse.down = true; if (p1.holdingFish) { p1.aiming = true; p1.aimX = g.x; p1.aimZ = g.z; } }
     else if (e.button === 2) { state.mouse.down = false; p1.aiming = false; }
@@ -2010,7 +3476,7 @@
       }
     }
   });
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  inputCatcher.addEventListener('contextmenu', e => e.preventDefault());
 
   function togglePause() {
     if (!state.match || state.match.ended) return;
@@ -2050,23 +3516,31 @@
   document.getElementById('btnResNext').onclick = () => { sfx.playClick(); closeModal('modalResult'); state.mapIndex = (state.mapIndex + 1) % MAPS.length; startMatch(); };
   document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => { sfx.playClick(); closeModal(btn.getAttribute('data-close')); }));
 
-  /* 11. 响应式画布与主循环 */
-  function resizeCanvas() {
+  function handleResize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight;
-    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); cam.resize(w, h);
+    renderer.resize(w, h);
+    uiCanvas.width = Math.floor(w * dpr); uiCanvas.height = Math.floor(h * dpr);
+    uiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  window.addEventListener('resize', resizeCanvas); resizeCanvas(); syncProfileUI();
+  window.addEventListener('resize', handleResize);
+  handleResize(); syncProfileUI();
 
   let lastTs = performance.now();
   function loop(ts) {
-    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000)); lastTs = ts;
-    state.time += dt; cam.update(dt);
-    const w = window.innerWidth, h = window.innerHeight;
-    ctx.clearRect(0, 0, w, h);
-    if (state.screen === 'title') renderTitleScene(w, h);
-    else if (state.screen === 'lobby') renderLobbyScene(w, h);
-    else if (state.screen === 'playing') { updateMatch(dt); renderMatchScene(w, h); }
+    const rawDt = Math.min(0.12, Math.max(0.001, (ts - lastTs) / 1000)); lastTs = ts;
+    state.time += rawDt; renderer.updateShake(rawDt);
+    uiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (state.screen === 'title') render3DTitle();
+    else if (state.screen === 'lobby') render3DLobby();
+    else if (state.screen === 'playing') {
+      let rem = rawDt;
+      while (rem > 0.0001) {
+        const step = Math.min(0.033, rem);
+        updateMatch(step);
+        rem -= step;
+      }
+      render3DMatch();
+    }
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
