@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小心滑鱼！SLIP &amp; SHIP — 企鹅合作搬鱼派对</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2325a7de'/%3E%3Cellipse cx='30' cy='34' rx='18' ry='11' fill='%23ff6b45' stroke='%23183654' stroke-width='3'/%3E%3Cpolygon points='46,34 57,24 55,44' fill='%23ffbe42' stroke='%23183654' stroke-width='3'/%3E%3Ccircle cx='21' cy='31' r='3.5' fill='%23ffffff'/%3E%3Ccircle cx='20' cy='31' r='1.8' fill='%23183654'/%3E%3C/svg%3E" />
+  <meta name="description" content="高还原度企鹅多人合作搬鱼派对游戏：在漂移浮冰、木桥、海豹与极光横风间，与队友合抬金鱼王、精准抛鱼装船！" />
+  <style>
+    :root {
+      --ice-sky: #bfe9ff;
+      --sea-top: #46c0eb;
+      --sea-deep: #1580b6;
+      --ink: #17304d;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #1a8ec4;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+    }
+
+    #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    #gameCanvas { display: block; width: 100%; height: 100%; cursor: default; touch-action: none; }
+
+    .btn-pill {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      border: 3px solid #183654; border-radius: 18px;
+      font-weight: 800; letter-spacing: 0.5px; cursor: pointer;
+      transition: transform 0.12s cubic-bezier(.22,1,.36,1), box-shadow 0.12s ease, filter 0.12s ease;
+      box-shadow: 0 5px 0 #183654, 0 8px 18px rgba(13, 56, 94, 0.25);
+      font-family: inherit;
+    }
+    .btn-pill:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #183654, 0 12px 22px rgba(13, 56, 94, 0.3); filter: brightness(1.03); }
+    .btn-pill:active { transform: translateY(3px); box-shadow: 0 2px 0 #183654, 0 4px 10px rgba(13, 56, 94, 0.22); }
+
+    .btn-yellow { background: linear-gradient(180deg, #ffe066 0%, #ffb81c 100%); color: #183654; }
+    .btn-white  { background: linear-gradient(180deg, #ffffff 0%, #eaf6ff 100%); color: #183654; }
+    .btn-cyan   { background: linear-gradient(180deg, #64e7ff 0%, #25b8e8 100%); color: #103252; }
+
+    .icon-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 3px solid #183654; background: rgba(255, 255, 255, 0.94); color: #183654;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 19px; cursor: pointer;
+      box-shadow: 0 4px 0 #183654; transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .icon-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #183654; }
+    .icon-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #183654; }
+
+    .overlay-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; }
+    .overlay-layer.hidden { display: none !important; }
+
+    .top-right-tools {
+      position: absolute; top: 16px; right: 18px;
+      display: flex; align-items: center; gap: 10px; z-index: 40; pointer-events: auto;
+    }
+
+    /* ============ 标题界面 ============ */
+    #titleScreen { justify-content: space-between; padding: 28px 44px 24px; }
+    .title-main { display: flex; flex-direction: column; align-items: flex-start; margin-top: 6vh; max-width: 460px; pointer-events: auto; }
+    .logo-wrap { position: relative; margin-bottom: 24px; }
+    .logo-title {
+      margin: 0; font-size: clamp(44px, 6.2vw, 74px); line-height: 1.04; font-weight: 900;
+      color: #ffffff; letter-spacing: 2px;
+      -webkit-text-stroke: 3.5px #15395b; paint-order: stroke fill;
+      text-shadow: 0 7px 0 #15395b, 0 12px 24px rgba(11, 56, 97, 0.35);
+      transform: rotate(-2.5deg);
+    }
+    .logo-sub {
+      display: inline-block; margin-top: 8px; margin-left: 10px; padding: 5px 18px;
+      border-radius: 999px; background: #15395b; color: #7ee8ff;
+      font-weight: 900; font-size: 14px; letter-spacing: 3.5px;
+      border: 2.5px solid #ffffff; box-shadow: 0 4px 0 rgba(14, 43, 72, 0.4);
+      transform: rotate(-1.5deg);
+    }
+    .title-menu { display: flex; flex-direction: column; gap: 14px; width: min(326px, 84vw); }
+    .title-menu .btn-pill {
+      width: 100%; height: 58px; font-size: 19px; justify-content: flex-start;
+      padding: 0 22px; white-space: nowrap;
+    }
+    .title-menu .btn-icon { width: 28px; height: 28px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 21px; }
+    .title-menu .btn-sub { margin-left: auto; font-size: 12px; font-weight: 700; opacity: 0.72; white-space: nowrap; }
+
+    .title-footer { display: flex; align-items: center; justify-content: space-between; width: 100%; pointer-events: auto; }
+    .mini-chip {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px;
+      border-radius: 14px; border: 2.5px solid #183654; background: rgba(255, 255, 255, 0.94);
+      color: #183654; font-weight: 800; font-size: 14px; cursor: pointer;
+      box-shadow: 0 4px 0 #183654; transition: transform 0.12s ease;
+    }
+    .mini-chip:hover { transform: translateY(-2px); }
+    .color-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #183654; display: inline-block; }
+
+    /* ============ 码头集合大厅 ============ */
+    #lobbyScreen { justify-content: space-between; padding: 18px 28px 22px; }
+    .lobby-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: auto; padding-right: 112px; }
+    .room-badge {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: rgba(255, 255, 255, 0.95); border: 3px solid #183654; border-radius: 16px;
+      padding: 7px 12px 7px 16px; box-shadow: 0 4px 0 #183654; font-weight: 800; font-size: 14px;
+    }
+    .room-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 20px; font-weight: 900; letter-spacing: 2.5px; color: #0e588a; }
+    .copy-btn { border: 2px solid #183654; background: #e5f6ff; color: #183654; font-weight: 800; font-size: 12px; padding: 5px 10px; border-radius: 10px; cursor: pointer; }
+    .copy-btn:hover { background: #c9ecff; }
+
+    .lobby-center-header { text-align: center; margin-top: 2px; }
+    .lobby-center-header h2 {
+      margin: 0; display: inline-block; padding: 6px 24px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92); border: 3px solid #183654;
+      font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 #183654;
+    }
+    .lobby-tip { margin-top: 8px; font-size: 13px; font-weight: 700; color: #123a5e; text-shadow: 0 1px 0 rgba(255,255,255,0.85); }
+
+    .lobby-slots-overlay {
+      position: relative; display: grid; grid-template-columns: repeat(4, minmax(120px, 210px));
+      justify-content: center; gap: 14px; margin-top: auto; margin-bottom: 14px; pointer-events: auto;
+    }
+    .slot-ctrl {
+      background: rgba(255, 255, 255, 0.92); border: 2.5px solid #183654; border-radius: 14px;
+      padding: 8px 10px; text-align: center; box-shadow: 0 4px 0 #183654;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .slot-name { font-size: 14px; font-weight: 900; display: flex; align-items: center; gap: 6px; }
+    .slot-mode-btn {
+      width: 100%; border: 2px solid #183654; border-radius: 9px; padding: 4px 8px;
+      font-size: 12px; font-weight: 800; cursor: pointer; background: #dff6ff; color: #15395b;
+    }
+    .slot-mode-btn:hover { background: #bdeaff; }
+    .slot-mode-btn.is-p2 { background: #ffe484; }
+    .slot-mode-btn.is-off { background: #e8eef4; color: #677d94; }
+
+    .lobby-bottom { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; pointer-events: auto; }
+    .map-picker {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: rgba(255, 255, 255, 0.96); border: 3px solid #183654; border-radius: 18px;
+      padding: 8px 12px; box-shadow: 0 5px 0 #183654;
+    }
+    .map-arrow {
+      width: 36px; height: 36px; border-radius: 50%; border: 2.5px solid #183654;
+      background: #e9f7ff; font-size: 18px; font-weight: 900; color: #183654;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .map-arrow:hover { background: #cceeff; }
+    .map-info { min-width: 175px; text-align: center; }
+    .map-tag { font-size: 11px; font-weight: 800; color: #0e7bb6; letter-spacing: 0.8px; }
+    .map-name { font-size: 18px; font-weight: 900; color: #183654; }
+
+    /* ============ 局内 HUD ============ */
+    #hudScreen { justify-content: space-between; padding: 14px 18px 14px; }
+    .hud-top { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; }
+    .hud-left-group { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+    .hud-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: rgba(255, 255, 255, 0.94); border: 3px solid #183654; border-radius: 18px;
+      padding: 7px 15px; box-shadow: 0 4px 0 #183654; font-weight: 900;
+    }
+    .score-num { font-size: 22px; font-variant-numeric: tabular-nums; color: #143658; }
+    .score-label { font-size: 11px; color: #4f6c88; display: block; line-height: 1; margin-bottom: 2px; }
+    .timer-num { font-size: 22px; font-variant-numeric: tabular-nums; color: #143658; }
+    .timer-num.urgent { color: #e63946; animation: pulseScale 0.6s infinite alternate; }
+    @keyframes pulseScale { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+    .hud-right-group { display: flex; align-items: center; gap: 10px; pointer-events: auto; margin-right: 108px; }
+    .hud-room-tag {
+      background: rgba(255, 255, 255, 0.92); border: 2.5px solid #183654; border-radius: 14px;
+      padding: 6px 12px; font-size: 13px; font-weight: 900; letter-spacing: 1px; box-shadow: 0 3px 0 #183654;
+    }
+
+    .hud-banners {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none; width: 90%; max-width: 520px; z-index: 25;
+    }
+    .wind-banner {
+      padding: 6px 20px; border-radius: 999px; border: 2.5px solid #ffffff;
+      background: linear-gradient(90deg, #1b325c, #2f5b9e, #1b325c);
+      color: #ffffff; font-weight: 900; font-size: 14px; letter-spacing: 1.2px;
+      box-shadow: 0 5px 16px rgba(10, 26, 56, 0.45);
+      display: none; align-items: center; gap: 8px;
+    }
+    .wind-banner.active { display: inline-flex; animation: bannerBob 0.55s ease-in-out infinite alternate; }
+    .wind-banner.warning { background: linear-gradient(90deg, #b85c00, #f59e0b, #b85c00); }
+    @keyframes bannerBob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+
+    .countdown-box { text-align: center; margin-top: 14vh; display: none; flex-direction: column; align-items: center; gap: 8px; }
+    .countdown-box.active { display: flex; }
+    .cd-map-card { background: rgba(255, 255, 255, 0.96); border: 3px solid #183654; border-radius: 18px; padding: 10px 24px; box-shadow: 0 6px 0 #183654; }
+    .cd-map-title { font-size: 24px; font-weight: 900; color: #183654; }
+    .cd-map-sub { font-size: 13px; font-weight: 700; color: #466685; margin-top: 2px; }
+    .cd-num {
+      font-size: 74px; font-weight: 900; color: #ffd53d;
+      -webkit-text-stroke: 4px #183654; paint-order: stroke fill;
+      text-shadow: 0 7px 0 #183654; line-height: 1;
+    }
+
+    .combo-toast {
+      position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(180deg, #ff7950 0%, #e6462e 100%); color: #ffffff;
+      border: 3px solid #183654; border-radius: 999px; padding: 7px 22px;
+      font-size: 15px; font-weight: 900; box-shadow: 0 4px 0 #183654;
+      opacity: 0; transition: opacity 0.2s ease, transform 0.2s ease; pointer-events: none; white-space: nowrap; z-index: 26;
+    }
+    .combo-toast.show { opacity: 1; transform: translateX(-50%) translateY(-6px); }
+
+    .hud-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; width: 100%; }
+    .controls-bar {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      background: rgba(16, 40, 64, 0.86); color: #eaf6ff;
+      border: 2.5px solid rgba(255, 255, 255, 0.35); border-radius: 14px;
+      padding: 7px 13px; font-size: 12px; font-weight: 700; backdrop-filter: blur(6px);
+    }
+    .kbd {
+      display: inline-block; background: #ffffff; color: #163656; border-radius: 6px;
+      padding: 1px 6px; font-weight: 900; font-size: 11px; box-shadow: 0 2px 0 #7fa7c9; margin-right: 3px;
+    }
+    .status-prompt {
+      position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%);
+      background: rgba(16, 40, 64, 0.88); color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.4); border-radius: 999px;
+      padding: 5px 18px; font-size: 13px; font-weight: 800; white-space: nowrap; pointer-events: none;
+    }
+    .dash-widget {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255, 255, 255, 0.94); border: 3px solid #183654; border-radius: 16px;
+      padding: 7px 14px; box-shadow: 0 4px 0 #183654; font-weight: 900; font-size: 13px;
+      pointer-events: auto; cursor: pointer;
+    }
+    .dash-bar { width: 58px; height: 10px; border-radius: 999px; background: #d7e8f6; border: 2px solid #183654; overflow: hidden; }
+    .dash-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #35d3ff, #1ca1e8); transition: width 0.06s linear; }
+
+    /* ============ 弹窗 ============ */
+    .modal-backdrop {
+      position: absolute; inset: 0; background: rgba(11, 35, 62, 0.56); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 18px; z-index: 60; pointer-events: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 540px; max-height: 88vh; overflow-y: auto;
+      background: #ffffff; border: 4px solid #183654; border-radius: 26px; padding: 24px 26px;
+      box-shadow: 0 10px 0 #183654, 0 22px 45px rgba(8, 28, 52, 0.45);
+      animation: popIn 0.2s cubic-bezier(.22,1.25,.36,1);
+    }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.92) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-title { margin: 0 0 14px; font-size: 24px; font-weight: 900; color: #183654; display: flex; align-items: center; justify-content: space-between; }
+    .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .guide-item { background: #f1f9ff; border: 2px solid #c3e1f7; border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+    .guide-item strong { display: block; font-size: 14px; color: #0e598c; margin-bottom: 3px; }
+    .result-stars { font-size: 40px; letter-spacing: 8px; text-align: center; margin: 4px 0 8px; }
+    .result-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+    .stat-box { background: #f2f9ff; border: 2.5px solid #183654; border-radius: 14px; padding: 10px 8px; text-align: center; }
+    .stat-val { font-size: 22px; font-weight: 900; color: #0f568a; }
+    .stat-lbl { font-size: 12px; font-weight: 700; color: #55708a; }
+    .crew-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 18px; }
+    .crew-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 12px; background: #f7fbff; border: 2px solid #d5e9f8; font-size: 13px; font-weight: 800; }
+    .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+    .modal-actions .btn-pill { height: 46px; padding: 0 20px; font-size: 15px; }
+
+    .text-input {
+      width: 100%; height: 46px; border: 3px solid #183654; border-radius: 14px;
+      padding: 0 14px; font-size: 16px; font-weight: 800; color: #183654; outline: none; margin-bottom: 12px;
+    }
+    .text-input:focus { border-color: #1ca1e8; }
+    .swatch-row { display: flex; gap: 10px; margin-bottom: 14px; }
+    .swatch { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #183654; cursor: pointer; transition: transform 0.12s ease; }
+    .swatch.selected { transform: scale(1.16); box-shadow: 0 0 0 3px #ffd53d; }
+
+    .toast-float {
+      position: absolute; top: 72px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      background: #183654; color: #ffffff; border: 2.5px solid #ffffff; border-radius: 999px;
+      padding: 7px 18px; font-size: 13px; font-weight: 800; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease; z-index: 80;
+    }
+    .toast-float.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 780px) {
+      #titleScreen { padding: 18px 20px 18px; }
+      .lobby-slots-overlay { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .controls-bar { display: none; }
+      .hud-right-group { margin-right: 98px; }
+      .hud-room-tag { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="top-right-tools">
+    <button id="btnAudio" class="icon-btn" title="开关音效" aria-label="开关音效">🔊</button>
+    <button id="btnFullscreen" class="icon-btn" title="全屏切换" aria-label="全屏切换">⛶</button>
+  </div>
+  <div id="toastFloat" class="toast-float"></div>
+
+  <!-- 1. 标题界面 -->
+  <div id="titleScreen" class="overlay-layer">
+    <div class="title-main">
+      <div class="logo-wrap">
+        <h1 class="logo-title">小心滑鱼！</h1>
+        <div class="logo-sub">SLIP &amp; SHIP</div>
+      </div>
+      <div class="title-menu">
+        <button id="btnCreateRoom" class="btn-pill btn-yellow">
+          <span class="btn-icon">🚤</span><span>创建房间</span><span class="btn-sub">4企鹅合作</span>
+        </button>
+        <button id="btnJoinRoom" class="btn-pill btn-white">
+          <span class="btn-icon">🤝</span><span>双人同屏</span><span class="btn-sub">2P 协作</span>
+        </button>
+        <button id="btnSolo" class="btn-pill btn-white">
+          <span class="btn-icon">🐧</span><span>单人出海</span><span class="btn-sub">单枪匹马</span>
+        </button>
+      </div>
+    </div>
+    <div class="title-footer">
+      <button id="btnOpenGuide" class="mini-chip">❓ 玩法说明</button>
+      <button id="btnEditProfile" class="mini-chip">
+        <span id="profileColorDot" class="color-dot" style="background:#ff5d3a"></span>
+        <span id="profileNameText">团团</span>
+        <span style="opacity:.6">✎</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. 码头集合大厅 -->
+  <div id="lobbyScreen" class="overlay-layer hidden">
+    <div>
+      <div class="lobby-top">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button id="btnLobbyBack" class="btn-pill btn-white" style="height:42px;padding:0 16px;font-size:14px;">← 返回</button>
+          <div class="room-badge">
+            <span>房间号</span>
+            <span id="lobbyRoomCode" class="room-code">LWQRZ</span>
+            <button id="btnCopyRoom" class="copy-btn">复制房号</button>
+          </div>
+        </div>
+      </div>
+      <div class="lobby-center-header">
+        <h2 id="lobbyCountTitle">码头集合 4/4</h2>
+        <div class="lobby-tip">点击下方企鹅卡片可自由切换「智能队友 / 本地 2P 玩家 / 休息」</div>
+      </div>
+    </div>
+    <div>
+      <div id="lobbySlots" class="lobby-slots-overlay"></div>
+      <div class="lobby-bottom">
+        <div class="map-picker">
+          <button id="btnMapPrev" class="map-arrow" aria-label="上一关">‹</button>
+          <div class="map-info">
+            <div id="lobbyMapTag" class="map-tag">01 新手渔港</div>
+            <div id="lobbyMapName" class="map-name">浮冰渔港</div>
+          </div>
+          <button id="btnMapNext" class="map-arrow" aria-label="下一关">›</button>
+        </div>
+        <button id="btnStartVoyage" class="btn-pill btn-yellow" style="height:60px;padding:0 32px;font-size:21px;">
+          ⚓ 全员出海 ›
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 局内 HUD -->
+  <div id="hudScreen" class="overlay-layer hidden">
+    <div class="hud-top">
+      <div class="hud-left-group">
+        <div class="hud-pill">
+          <span style="font-size:26px;">🐟</span>
+          <div><span class="score-label">已装船</span><span id="hudScore" class="score-num">0 / 15</span></div>
+        </div>
+        <div class="hud-pill">
+          <span style="font-size:22px;">⏱️</span>
+          <span id="hudTimer" class="timer-num">02:30</span>
+        </div>
+      </div>
+      <div class="hud-right-group">
+        <div id="hudRoomTag" class="hud-room-tag">⚓ LWQRZ</div>
+        <button id="btnPause" class="icon-btn" title="暂停" aria-label="暂停">⏸</button>
+      </div>
+    </div>
+
+    <div class="hud-banners">
+      <div id="windBanner" class="wind-banner">💨 横风要来了！</div>
+      <div id="countdownBox" class="countdown-box">
+        <div class="cd-map-card">
+          <div id="cdMapTitle" class="cd-map-title">浮冰渔港</div>
+          <div id="cdMapSub" class="cd-map-sub">从浮冰上跳过去，避开打滑的海豹</div>
+        </div>
+        <div id="cdNum" class="cd-num">3</div>
+      </div>
+    </div>
+
+    <div id="comboToast" class="combo-toast">装船 +2 分 · 连运 2 条 +3 秒！</div>
+    <div id="statusPrompt" class="status-prompt">走到鱼旁边，按 E 抱鱼</div>
+
+    <div class="hud-bottom">
+      <div id="controlsBar" class="controls-bar">
+        <span><span class="kbd">WASD</span>移动</span>
+        <span><span class="kbd">空格</span>跳跃</span>
+        <span><span class="kbd">E</span>抱/接鱼</span>
+        <span><span class="kbd">左键</span>或<span class="kbd">F</span>瞄准抛鱼</span>
+        <span><span class="kbd">Q</span>呼喊</span>
+      </div>
+      <div id="dashWidget" class="dash-widget" title="按 Shift 肚皮滑行加速">
+        <span>🛷 滑行</span><span class="kbd" style="margin:0">Shift</span>
+        <div class="dash-bar"><div id="dashFill" class="dash-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 玩法说明弹窗 -->
+  <div id="modalGuide" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 class="modal-title"><span>📖 玩法说明</span><button class="icon-btn" data-close="modalGuide" style="width:36px;height:36px;font-size:15px;">✕</button></h3>
+      <div class="guide-grid">
+        <div class="guide-item"><strong>🧊 冰面滑行 &amp; 木桥刹车</strong>浮冰表面光滑带漂移惯性，木桥摩擦高方便急停！按 <span class="kbd">空格</span> 跨越海面缝隙，空手按 <span class="kbd">Shift</span> 肚皮冲刺滑行。</div>
+        <div class="guide-item"><strong>🐟 抱鱼与瞄准抛鱼</strong>靠近码头大鱼按 <span class="kbd">E</span> 举起。按住 <span class="kbd">鼠标左键</span>（或键盘 <span class="kbd">F</span>）出现抛物线，松手抛给队友或抛进顶部「装船」圆圈！右键取消。</div>
+        <div class="guide-item"><strong>👑 结伴合抬金鱼王</strong>带皇冠的金鱼王价值 <strong>+3 分</strong>，单人搬运较沉且怕风。靠近队友或按 <span class="kbd">Q</span> 呼喊“搭把手！”，双人合抬速度飙升且超抗横风！</div>
+        <div class="guide-item"><strong>🦭 躲避海豹 &amp; 连运加时</strong>打滑海豹会把你弹飞并震落手里的鱼！连续装船触发<strong>连运加时 +3 秒</strong>。本地 2P 用 <span class="kbd">↑↓←→</span> 移动、<span class="kbd">Enter</span> 跳、<span class="kbd">K</span> 抱、<span class="kbd">L</span> 抛！</div>
+      </div>
+      <div class="modal-actions"><button class="btn-pill btn-yellow" data-close="modalGuide">我知道了，准备出海！</button></div>
+    </div>
+  </div>
+
+  <!-- 装扮弹窗 -->
+  <div id="modalProfile" class="modal-backdrop">
+    <div class="modal-card" style="max-width:410px;">
+      <h3 class="modal-title"><span>🐧 企鹅装扮</span><button class="icon-btn" data-close="modalProfile" style="width:36px;height:36px;font-size:15px;">✕</button></h3>
+      <div style="font-size:13px;font-weight:800;margin-bottom:6px;color:#456585;">你的昵称</div>
+      <input id="inputNick" class="text-input" maxlength="8" value="团团" placeholder="输入企鹅昵称" />
+      <div style="font-size:13px;font-weight:800;margin-bottom:8px;color:#456585;">毛线帽与围巾配色</div>
+      <div id="profileSwatches" class="swatch-row"></div>
+      <div class="modal-actions"><button id="btnSaveProfile" class="btn-pill btn-yellow">保存装扮</button></div>
+    </div>
+  </div>
+
+  <!-- 双人同屏弹窗 -->
+  <div id="modalJoin" class="modal-backdrop">
+    <div class="modal-card" style="max-width:440px;">
+      <h3 class="modal-title"><span>🤝 加入房间 / 本地双人同屏</span><button class="icon-btn" data-close="modalJoin" style="width:36px;height:36px;font-size:15px;">✕</button></h3>
+      <p style="font-size:13px;line-height:1.6;color:#41617e;margin:0 0 12px;">当前为免服务器离线单页预览版，支持<strong>「智能 AI 队友 4 企鹅合作」</strong>与<strong>「同键盘双人 2P 合作」</strong>！输入任意房号即可直达码头大厅，默认开启 2P（方向键 + K/L）+ 2 名 AI 满编协作。</p>
+      <input id="inputRoomCode" class="text-input" maxlength="6" placeholder="输入房间号（留空自动生成，如 LWQRZ）" style="text-transform:uppercase;letter-spacing:2px;" />
+      <div class="modal-actions">
+        <button class="btn-pill btn-white" data-close="modalJoin">取消</button>
+        <button id="btnConfirmJoin2P" class="btn-pill btn-yellow">开启双人同屏大厅</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 暂停弹窗 -->
+  <div id="modalPause" class="modal-backdrop">
+    <div class="modal-card" style="max-width:380px;text-align:center;">
+      <h3 class="modal-title" style="justify-content:center;">⏸ 航行暂停</h3>
+      <p id="pauseMapSummary" style="font-size:14px;color:#4d6b88;margin:0 0 18px;"></p>
+      <div style="display:flex;flex-direction:column;gap:11px;">
+        <button id="btnResume" class="btn-pill btn-yellow" style="height:50px;font-size:17px;">▶ 继续搬鱼</button>
+        <button id="btnRestart" class="btn-pill btn-cyan" style="height:48px;font-size:16px;">↻ 重新开始本关</button>
+        <button id="btnBackLobby" class="btn-pill btn-white" style="height:48px;font-size:16px;">⚓ 返回码头大厅</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 结算弹窗 -->
+  <div id="modalResult" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 id="resultHeading" class="modal-title" style="justify-content:center;font-size:28px;margin-bottom:4px;">🎉 满载启航！</h3>
+      <div id="resultStars" class="result-stars">⭐⭐⭐</div>
+      <div id="resultSubtitle" style="text-align:center;font-size:14px;font-weight:800;color:#4c6c8a;">黄金渔港搬鱼小队！</div>
+      <div class="result-stats">
+        <div class="stat-box"><div id="resScore" class="stat-val">15 / 15</div><div class="stat-lbl">装船积分</div></div>
+        <div class="stat-box"><div id="resTimeLeft" class="stat-val">01:12</div><div class="stat-lbl">剩余时间</div></div>
+        <div class="stat-box"><div id="resBestStreak" class="stat-val">×4</div><div class="stat-lbl">最高连运</div></div>
+      </div>
+      <div id="resCrewList" class="crew-list"></div>
+      <div class="modal-actions" style="justify-content:center;">
+        <button id="btnResLobby" class="btn-pill btn-white">返回大厅</button>
+        <button id="btnResReplay" class="btn-pill btn-cyan">再来一局</button>
+        <button id="btnResNext" class="btn-pill btn-yellow">下一关 ›</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* 1. 音效引擎（WebAudio 合成） */
+  class SoundEngine {
+    constructor() { this.ctx = null; this.enabled = true; this.bgmTimer = null; this.bgmStep = 0; this.mode = 'title'; }
+    unlock() {
+      if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      this.startBgm();
+    }
+    toggle() {
+      this.enabled = !this.enabled;
+      if (!this.enabled) this.stopBgm(); else this.unlock();
+      return this.enabled;
+    }
+    tone(freq, dur, type = 'sine', vol = 0.14, freqEnd = null, delay = 0) {
+      if (!this.enabled || !this.ctx) return;
+      const t0 = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, t0);
+      if (freqEnd !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.02);
+    }
+    noise(dur, vol = 0.08, filterFreq = 900) {
+      if (!this.enabled || !this.ctx) return;
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource(); src.buffer = buf;
+      const filter = this.ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = filterFreq;
+      const gain = this.ctx.createGain(), t0 = this.ctx.currentTime;
+      gain.gain.setValueAtTime(vol, t0); gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination); src.start(t0);
+    }
+    playClick() { this.tone(540, 0.07, 'triangle', 0.12, 740); }
+    playJump() { this.tone(300, 0.14, 'sine', 0.14, 620); }
+    playDash() { this.noise(0.16, 0.09, 1400); this.tone(420, 0.14, 'triangle', 0.08, 220); }
+    playGrab() { this.tone(420, 0.09, 'sine', 0.13, 680); this.tone(680, 0.08, 'triangle', 0.1, 880, 0.04); }
+    playThrow() { this.tone(340, 0.15, 'triangle', 0.12, 820); }
+    playSplash() { this.noise(0.32, 0.15, 620); this.tone(240, 0.22, 'sine', 0.12, 85); }
+    playSealBonk() { this.tone(210, 0.18, 'sawtooth', 0.11, 95); this.tone(460, 0.11, 'triangle', 0.09, 260, 0.03); }
+    playShout() { this.tone(620, 0.08, 'sine', 0.1, 860); this.tone(860, 0.09, 'sine', 0.09, 760, 0.07); }
+    playCountdown(go = false) {
+      if (go) { this.tone(523.25, 0.12, 'triangle', 0.16); this.tone(659.25, 0.12, 'triangle', 0.16, null, 0.08); this.tone(1046.5, 0.28, 'triangle', 0.18, null, 0.16); }
+      else this.tone(587.33, 0.12, 'triangle', 0.14);
+    }
+    playScore(streak = 1) {
+      const base = 523.25 * Math.pow(1.06, Math.min(streak - 1, 6));
+      this.tone(base, 0.11, 'triangle', 0.16); this.tone(base * 1.25, 0.11, 'triangle', 0.15, null, 0.07); this.tone(base * 1.5, 0.22, 'sine', 0.17, null, 0.14);
+    }
+    playVictory() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5], times = [0, 0.1, 0.2, 0.32, 0.48, 0.6];
+      notes.forEach((n, i) => this.tone(n, 0.24, 'triangle', 0.16, null, times[i]));
+    }
+    playWindGust() { this.noise(0.55, 0.06, 520); }
+    startBgm() {
+      if (this.bgmTimer || !this.enabled) return;
+      const melody = [523.25, 659.25, 783.99, 659.25, 880, 783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 783.99, 659.25, 0, 587.33, 0];
+      const bass = [261.63, 0, 196, 0, 220, 0, 196, 0, 174.61, 0, 196, 0, 261.63, 0, 196, 0];
+      this.bgmTimer = setInterval(() => {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const idx = this.bgmStep % melody.length, volScale = this.mode === 'playing' ? 0.042 : 0.028;
+        if (melody[idx]) this.tone(melody[idx], 0.18, 'triangle', volScale);
+        if (bass[idx]) this.tone(bass[idx], 0.22, 'sine', volScale * 0.85);
+        this.bgmStep++;
+      }, 220);
+    }
+    stopBgm() { if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; } }
+  }
+  const sfx = new SoundEngine();
+
+  /* 2. 配色、鱼类与 3 张特色地图 */
+  const PALETTES = [
+    { id: 'red', name: '暖橘红', hat: '#ff5d3a', hatDark: '#d23b1d', scarf: '#ff7048', stripe: '#fff4e6' },
+    { id: 'green', name: '薄荷绿', hat: '#28be96', hatDark: '#178f6f', scarf: '#37d3a8', stripe: '#e8fff7' },
+    { id: 'purple', name: '香芋紫', hat: '#8e5ce8', hatDark: '#673ab7', scarf: '#a476f6', stripe: '#f5eeff' },
+    { id: 'blue', name: '天空蓝', hat: '#2b8ef2', hatDark: '#1668c4', scarf: '#46a4ff', stripe: '#ebf6ff' },
+    { id: 'gold', name: '柠檬黄', hat: '#f5b316', hatDark: '#c98906', scarf: '#ffc83d', stripe: '#fffbe6' },
+    { id: 'pink', name: '樱花粉', hat: '#f2649a', hatDark: '#c73e73', scarf: '#ff82b1', stripe: '#fff0f6' }
+  ];
+
+  const FISH_TYPES = {
+    red:  { name: '小红鱼', points: 1, weight: 0.14, color: '#ff5d47', belly: '#ffe3cc', fin: '#ffb454', scale: 0.92, crown: false, heavy: false },
+    blue: { name: '大青花', points: 2, weight: 0.26, color: '#2b86d6', belly: '#dcefff', fin: '#61c2ff', scale: 1.12, crown: false, heavy: false },
+    king: { name: '金鱼王', points: 3, weight: 0.45, color: '#ff9d1c', belly: '#fff2b8', fin: '#ffd13b', scale: 1.44, crown: true,  heavy: true  },
+    pink: { name: '红鲷鱼', points: 1, weight: 0.14, color: '#ff6e54', belly: '#ffe9d6', fin: '#ffba52', scale: 0.96, crown: false, heavy: false }
+  };
+
+  const MAPS = [
+    {
+      id: 'harbor', tag: '01 新手渔港', name: '浮冰渔港', tip: '从浮冰上跳过去，避开打滑的海豹',
+      theme: 'day', duration: 150, goalSolo: 6, goalCoop: 15, wind: false,
+      shipZone: { x: 0, z: 1.28, r: 1.25 }, spawnPoints: [-2.6, -0.85, 0.85, 2.6],
+      fishSlots: [{ x: -3.2, z: 9.75, type: 'red' }, { x: -1.1, z: 9.75, type: 'blue' }, { x: 1.15, z: 9.75, type: 'king' }, { x: 3.2, z: 9.75, type: 'pink' }],
+      platforms: [
+        { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.4, d: 2.35, ampX: 0, speed: 0, phase: 0 },
+        { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 9.2, d: 2.35, ampX: 0, speed: 0, phase: 0 },
+        { id: 'u1', kind: 'ice',    x: -3.25, z: 4.15, w: 2.75, d: 2.15, ampX: 0.35, speed: 0.65, phase: 0.4 },
+        { id: 'u2', kind: 'ice',    x:  0.25, z: 4.05, w: 2.85, d: 2.1,  ampX: 0.32, speed: 0.75, phase: 2.0 },
+        { id: 'u3', kind: 'bridge', x:  3.85, z: 4.3,  w: 2.45, d: 2.25, ampX: 0,    speed: 0,    phase: 0 },
+        { id: 'd1', kind: 'bridge', x: -3.85, z: 7.1,  w: 2.45, d: 2.25, ampX: 0,    speed: 0,    phase: 0 },
+        { id: 'd2', kind: 'ice',    x: -0.25, z: 7.05, w: 2.85, d: 2.15, ampX: 0.35, speed: 0.7,  phase: 1.1 },
+        { id: 'd3', kind: 'ice',    x:  3.3,  z: 7.25, w: 2.75, d: 2.1,  ampX: 0.35, speed: 0.6,  phase: 3.1 }
+      ],
+      seals: [{ platformId: 'u2', offsetZ: 0.05, range: 0.9, speed: 1.15, phase: 0.3 }, { platformId: 'd2', offsetZ: -0.1, range: 0.95, speed: 1.05, phase: 2.4 }]
+    },
+    {
+      id: 'springboard', tag: '02 潮流跳板', name: '跳板湾', tip: '看准浮冰靠岸的时机，木桥上容易刹车',
+      theme: 'day', duration: 165, goalSolo: 7, goalCoop: 16, wind: false,
+      shipZone: { x: 0, z: 1.28, r: 1.25 }, spawnPoints: [-2.4, -0.8, 0.8, 2.4],
+      fishSlots: [{ x: -3.1, z: 9.75, type: 'red' }, { x: -1.0, z: 9.75, type: 'blue' }, { x: 1.1, z: 9.75, type: 'king' }, { x: 3.1, z: 9.75, type: 'pink' }],
+      platforms: [
+        { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.2, d: 2.3, ampX: 0, speed: 0, phase: 0 },
+        { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 8.8, d: 2.35, ampX: 0, speed: 0, phase: 0 },
+        { id: 's_u1', kind: 'ice', x: -2.45, z: 3.7, w: 2.9, d: 1.85, ampX: 0.85, speed: 0.72, phase: 0 },
+        { id: 's_u2', kind: 'ice', x:  2.45, z: 3.7, w: 2.9, d: 1.85, ampX: 0.85, speed: 0.72, phase: Math.PI },
+        { id: 's_mid', kind: 'bridge', x: 0, z: 5.75, w: 8.8, d: 1.75, ampX: 0, speed: 0, phase: 0 },
+        { id: 's_d1', kind: 'ice', x: -2.45, z: 7.85, w: 2.9, d: 1.85, ampX: 0.85, speed: 0.78, phase: 1.5 },
+        { id: 's_d2', kind: 'ice', x:  2.45, z: 7.85, w: 2.9, d: 1.85, ampX: 0.85, speed: 0.78, phase: 1.5 + Math.PI }
+      ],
+      seals: [{ platformId: 's_mid', offsetZ: 0.0, range: 3.3, speed: 1.65, phase: 0.2 }, { platformId: 's_mid', offsetZ: 0.0, range: 3.3, speed: 1.65, phase: Math.PI + 0.2 }]
+    },
+    {
+      id: 'aurora', tag: '03 极夜风暴', name: '极光海峡', tip: '留心横风，结伴抬鱼更抗风',
+      theme: 'aurora', duration: 180, goalSolo: 8, goalCoop: 18, wind: true,
+      shipZone: { x: 0, z: 1.28, r: 1.25 }, spawnPoints: [-2.5, -0.85, 0.85, 2.5],
+      fishSlots: [{ x: -3.2, z: 9.75, type: 'red' }, { x: -1.05, z: 9.75, type: 'blue' }, { x: 1.15, z: 9.75, type: 'king' }, { x: 3.2, z: 9.75, type: 'pink' }],
+      platforms: [
+        { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.4, d: 2.35, ampX: 0, speed: 0, phase: 0 },
+        { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 9.2, d: 2.35, ampX: 0, speed: 0, phase: 0 },
+        { id: 'a_u1', kind: 'bridge', x: -3.45, z: 4.1, w: 2.2, d: 2.3, ampX: 0, speed: 0, phase: 0 },
+        { id: 'a_u2', kind: 'ice',    x:  0.0,  z: 4.1, w: 3.1, d: 2.2, ampX: 0.45, speed: 0.68, phase: 0.6 },
+        { id: 'a_u3', kind: 'bridge', x:  3.45, z: 4.1, w: 2.2, d: 2.3, ampX: 0, speed: 0, phase: 0 },
+        { id: 'a_d1', kind: 'ice',    x: -3.4,  z: 7.25, w: 2.55, d: 2.25, ampX: 0.32, speed: 0.62, phase: 2.0 },
+        { id: 'a_d2', kind: 'ice',    x:  0.0,  z: 7.25, w: 2.6,  d: 2.25, ampX: 0.3,  speed: 0.72, phase: 0.1 },
+        { id: 'a_d3', kind: 'ice',    x:  3.4,  z: 7.25, w: 2.55, d: 2.25, ampX: 0.32, speed: 0.55, phase: 3.4 }
+      ],
+      seals: [{ platformId: 'a_u2', offsetZ: 0.05, range: 1.05, speed: 1.25, phase: 0 }, { platformId: 'a_d1', offsetZ: 0.0, range: 0.85, speed: 1.1, phase: 1.7 }]
+    }
+  ];
+
+  /* 3. 真 3D 透视相机 */
+  class Camera3D {
+    constructor() {
+      this.pos = { x: 0, y: 12.6, z: 16.9 }; this.target = { x: 0, y: 0, z: 5.55 };
+      this.fovDeg = 40; this.width = 1280; this.height = 720; this.shakeTime = 0; this.shakeMag = 0;
+      this.updateBasis();
+    }
+    resize(w, h) {
+      this.width = w; this.height = h;
+      const aspect = w / Math.max(1, h), extra = aspect < 1.35 ? (1.35 - aspect) * 6.2 : 0;
+      this.pos.y = 12.4 + extra * 0.72; this.pos.z = 16.6 + extra * 0.85;
+      this.updateBasis();
+    }
+    shake(mag = 0.22, dur = 0.22) { this.shakeMag = Math.max(this.shakeMag, mag); this.shakeTime = Math.max(this.shakeTime, dur); }
+    update(dt) { if (this.shakeTime > 0) { this.shakeTime = Math.max(0, this.shakeTime - dt); if (!this.shakeTime) this.shakeMag = 0; } }
+    updateBasis() {
+      const fx = this.target.x - this.pos.x, fy = this.target.y - this.pos.y, fz = this.target.z - this.pos.z;
+      const fl = Math.hypot(fx, fy, fz);
+      this.fwd = { x: fx / fl, y: fy / fl, z: fz / fl };
+      const rx = -this.fwd.z, rz = this.fwd.x, rl = Math.hypot(rx, rz) || 1;
+      this.right = { x: rx / rl, y: 0, z: rz / rl };
+      this.up = {
+        x: -this.right.z * this.fwd.y,
+        y: this.right.z * this.fwd.x - this.right.x * this.fwd.z,
+        z: this.right.x * this.fwd.y
+      };
+      this.focal = (this.height * 0.5) / Math.tan((this.fovDeg * Math.PI) / 360);
+    }
+    project(wx, wy, wz) {
+      const sxOff = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeMag * 28 : 0;
+      const syOff = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeMag * 28 : 0;
+      const dx = wx - this.pos.x, dy = wy - this.pos.y, dz = wz - this.pos.z;
+      const cx = dx * this.right.x + dy * this.right.y + dz * this.right.z;
+      const cy = dx * this.up.x + dy * this.up.y + dz * this.up.z;
+      const cz = Math.max(0.5, dx * this.fwd.x + dy * this.fwd.y + dz * this.fwd.z);
+      const scale = this.focal / cz;
+      return { x: this.width * 0.5 + cx * scale + sxOff, y: this.height * 0.5 - cy * scale + syOff, scale, depth: cz };
+    }
+    screenToGround(sx, sy, planeY = 0) {
+      const nx = (sx - this.width * 0.5) / this.focal, ny = -(sy - this.height * 0.5) / this.focal;
+      const dirX = this.fwd.x + nx * this.right.x + ny * this.up.x;
+      const dirY = this.fwd.y + nx * this.right.y + ny * this.up.y;
+      const dirZ = this.fwd.z + nx * this.right.z + ny * this.up.z;
+      if (Math.abs(dirY) < 1e-4) return { x: 0, z: 5.5 };
+      const t = (planeY - this.pos.y) / dirY;
+      return { x: this.pos.x + dirX * t, z: this.pos.z + dirZ * t };
+    }
+  }
+
+  /* 4. 状态管理 */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const cam = new Camera3D();
+
+  const state = {
+    screen: 'title', paused: false, time: 0, roomCode: 'LWQRZ', mapIndex: 0,
+    playerName: '团团', playerColorIdx: 0,
+    crew: [
+      { slot: 0, name: '团团', role: 'p1', colorIdx: 0 },
+      { slot: 1, name: '汽水', role: 'ai', colorIdx: 1 },
+      { slot: 2, name: '乌梅', role: 'ai', colorIdx: 2 },
+      { slot: 3, name: '海盐', role: 'ai', colorIdx: 3 }
+    ],
+    match: null, keys: new Set(), mouse: { x: 0, y: 0, worldX: 0, worldZ: 5, down: false }, toastTimer: null,
+    whales: [{ side: -1, x: -7.1, z: 7.4, phase: 0.2, speed: 0.22 }, { side: 1, x: 7.2, z: 3.1, phase: 2.7, speed: 0.19 }],
+    buoys: [
+      { x: -6.3, z: 2.3, p: 0.3 }, { x: -6.7, z: 5.7, p: 1.5 }, { x: -6.3, z: 9.0, p: 2.9 },
+      { x:  6.3, z: 2.2, p: 0.9 }, { x:  6.7, z: 5.5, p: 2.2 }, { x:  6.3, z: 8.9, p: 3.8 }
+    ],
+    bgFloes: [
+      { x: -7.8, z: 1.1, w: 2.2, d: 1.5 }, { x: 8.1, z: 1.4, w: 2.5, d: 1.4 },
+      { x: -8.3, z: 9.9, w: 2.1, d: 1.6 }, { x: 8.2, z: 9.6, w: 2.3, d: 1.5 }
+    ]
+  };
+
+  function genRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = ''; for (let i = 0; i < 5; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+  function showToast(msg) {
+    const el = document.getElementById('toastFloat'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  /* 5. 对局初始化与核心交互机制 */
+  function startMatch() {
+    const mapDef = MAPS[state.mapIndex];
+    const activeCrew = state.crew.filter(c => c.role !== 'off');
+    const isSolo = activeCrew.length === 1;
+    const platforms = mapDef.platforms.map(p => ({ ...p, baseX: p.x, vx: 0, prevX: p.x }));
+
+    const penguins = activeCrew.map((c, idx) => {
+      const spX = mapDef.spawnPoints[idx % mapDef.spawnPoints.length];
+      return {
+        id: idx, slot: c.slot, name: c.role === 'p1' ? state.playerName : c.name,
+        isMe: c.role === 'p1', role: c.role, palette: PALETTES[c.role === 'p1' ? state.playerColorIdx : c.colorIdx],
+        x: spX, y: 0, z: 9.95, vx: 0, vy: 0, vz: 0, facing: -Math.PI * 0.5,
+        grounded: true, coyote: 0, jumpBuf: 0, onPlatform: null,
+        dashTimer: 0, dashCd: 0, stunTimer: 0, waterTimer: 0, safeX: spX, safeZ: 9.95,
+        holdingFish: null, aiming: false, aimX: 0, aimZ: 2.0,
+        waddle: idx * 1.4, blinkTimer: 1.5 + Math.random() * 2.5, bubble: null, bubbleTimer: 0,
+        stats: { shipped: 0, points: 0, assists: 0, splashes: 0 },
+        ai: { state: 'seek_fish', targetFishId: null, aimWait: 0, jumpCd: 0, shoutCd: 0, postThrowReturn: 0 }
+      };
+    });
+
+    const fishSlots = mapDef.fishSlots.map((slot, idx) => ({ ...slot, index: idx, respawnTimer: 0 }));
+    const fishes = []; let nextFishId = 1;
+    function spawnFishAtSlot(slot) {
+      const cfg = FISH_TYPES[slot.type];
+      const f = {
+        id: nextFishId++, slotIndex: slot.index, type: slot.type, ...cfg,
+        x: slot.x, y: 0, z: slot.z, vx: 0, vy: 0, vz: 0, rot: 0.25 * (Math.random() - 0.5), spin: 0,
+        carriers: [], lastOwnerIds: [], thrownBy: null, aimedAtShip: false, airAge: 0,
+        state: 'idle', wiggle: Math.random() * 6, bob: Math.random() * 6
+      };
+      fishes.push(f); return f;
+    }
+    fishSlots.forEach(s => spawnFishAtSlot(s));
+
+    const seals = mapDef.seals.map((s, idx) => {
+      const plat = platforms.find(p => p.id === s.platformId) || platforms[2];
+      return { id: idx, platform: plat, offsetZ: s.offsetZ, range: s.range, speed: s.speed, phase: s.phase, x: plat.x, z: plat.z + s.offsetZ, vx: 0, facing: 0, wobble: 0 };
+    });
+
+    state.match = {
+      mapDef, platforms, penguins, fishes, fishSlots, spawnFishAtSlot, seals,
+      particles: [], floatTexts: [], windStreaks: [],
+      score: 0, goal: isSolo ? mapDef.goalSolo : mapDef.goalCoop, timeLeft: mapDef.duration,
+      countdown: 3.1, goBanner: 0, started: false, ended: false,
+      streak: 0, bestStreak: 0, lastScoreAt: -99, shipCelebrate: 0,
+      wind: { state: 'calm', timer: 9.5, dir: 1, strength: 0 }
+    };
+
+    state.paused = false; setScreen('playing'); sfx.mode = 'playing';
+    updateControlsBar(); updateHud(); showCountdownUI();
+  }
+
+  function updateControlsBar() {
+    const bar = document.getElementById('controlsBar');
+    if (state.crew.some(c => c.role === 'p2')) {
+      bar.innerHTML = '<span><b>P1</b> <span class="kbd">WASD</span><span class="kbd">空格</span><span class="kbd">E</span>抱 <span class="kbd">左键/F</span>抛</span><span style="opacity:.45">|</span><span><b>P2</b> <span class="kbd">↑↓←→</span><span class="kbd">Enter</span>跳 <span class="kbd">K</span>抱 <span class="kbd">L</span>抛</span>';
+    } else {
+      bar.innerHTML = '<span><span class="kbd">WASD</span>移动</span><span><span class="kbd">空格</span>跳跃</span><span><span class="kbd">E</span>抱/接鱼</span><span><span class="kbd">左键</span>或<span class="kbd">F</span>瞄准抛鱼</span><span><span class="kbd">Q</span>呼喊</span>';
+    }
+  }
+
+  function emitBubble(p, text, dur = 1.9) { p.bubble = text; p.bubbleTimer = dur; }
+
+  function addFloatText(x, y, z, text, color = '#ffe052', size = 18) {
+    if (!state.match) return;
+    const fts = state.match.floatTexts;
+    if (fts.find(ft => ft.text === text && ft.life > ft.maxLife * 0.65 && Math.hypot(ft.x - x, ft.z - z) < 2.2)) return;
+    if (fts.length > 6) fts.shift();
+    const yOffset = fts.filter(ft => Math.hypot(ft.x - x, ft.z - z) < 1.8).length * 0.48;
+    fts.push({ x, y: y + yOffset, z, text, color, size, life: 1.25, maxLife: 1.25 });
+  }
+
+  function spawnParticles(x, y, z, count, opts = {}) {
+    if (!state.match) return;
+    const { color = '#ffffff', speed = 2.6, up = 3.2, size = 5, life = 0.6, gravity = 10, confetti = false } = opts;
+    const palette = ['#ff5d3a', '#ffd230', '#3be0b8', '#4cc3ff', '#ff7eb6', '#ffffff'];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, spd = speed * (0.35 + Math.random() * 0.85);
+      state.match.particles.push({
+        x, y, z, vx: Math.cos(a) * spd, vy: up * (0.4 + Math.random() * 0.8), vz: Math.sin(a) * spd,
+        size: size * (0.65 + Math.random() * 0.7), color: confetti ? palette[i % palette.length] : color,
+        life: life * (0.7 + Math.random() * 0.5), maxLife: life, gravity, confetti, rot: Math.random() * 6
+      });
+    }
+  }
+
+  function findPlatformAt(x, z, margin = 0.16) {
+    const m = state.match; if (!m) return null;
+    for (let i = 0; i < m.platforms.length; i++) {
+      const p = m.platforms[i];
+      if (Math.abs(x - p.x) <= p.w * 0.5 + margin && Math.abs(z - p.z) <= p.d * 0.5 + margin) return p;
+    }
+    return null;
+  }
+
+  function releaseFishFromPenguin(p, dropVel = null) {
+    const f = p.holdingFish; if (!f) return;
+    p.holdingFish = null; p.aiming = false;
+    const idx = f.carriers.indexOf(p); if (idx !== -1) f.carriers.splice(idx, 1);
+    if (f.carriers.length === 0) {
+      f.state = 'thrown'; f.aimedAtShip = false; f.airAge = 0; f.y = Math.max(0.45, p.y + 0.85);
+      if (dropVel) { f.vx = dropVel.vx; f.vy = dropVel.vy; f.vz = dropVel.vz; }
+      else { f.vx = Math.cos(p.facing) * 1.4; f.vy = 2.4; f.vz = Math.sin(p.facing) * 1.4; }
+      f.spin = (Math.random() > 0.5 ? 1 : -1) * 7;
+    }
+  }
+
+  function tryGrabOrCatch(p) {
+    const m = state.match; if (!m || !m.started || p.waterTimer > 0 || p.stunTimer > 0) return false;
+    if (p.holdingFish) {
+      releaseFishFromPenguin(p, { vx: Math.cos(p.facing) * 1.8, vy: 2.1, vz: Math.sin(p.facing) * 1.8 });
+      sfx.playClick(); return true;
+    }
+    const ship = m.mapDef.shipZone;
+    let best = null, bestDist = 1.65;
+    for (const f of m.fishes) {
+      if (f.state === 'shipped' || f.carriers.length >= 2) continue;
+      if (f.carriers.length === 1 && !f.heavy) continue;
+      if (f.carriers.includes(p)) continue;
+      if (p.role === 'ai' && f.state === 'thrown') {
+        if (f.aimedAtShip || f.airAge < 0.22) continue;
+        if (Math.hypot(f.x - ship.x, f.z - ship.z) < ship.r + 1.15) continue;
+      }
+      const d = Math.hypot(f.x - p.x, f.z - p.z);
+      const maxD = f.state === 'thrown' ? 1.85 : (f.carriers.length === 1 ? 1.75 : 1.55);
+      if (d < maxD && d < bestDist) { bestDist = d; best = f; }
+    }
+    if (!best) return false;
+
+    const wasMidAir = best.state === 'thrown' && best.y > 0.25;
+    best.carriers.push(p); best.state = 'carried'; best.aimedAtShip = false; best.vx = 0; best.vy = 0; best.vz = 0;
+    if (!best.lastOwnerIds.includes(p.id)) best.lastOwnerIds.push(p.id);
+    p.holdingFish = best; sfx.playGrab();
+    spawnParticles(best.x, 0.9, best.z, 8, { color: '#fff3a1', speed: 2.2, up: 2.4, size: 4, life: 0.4 });
+    if (best.carriers.length === 2) {
+      emitBubble(p, '一起抬！', 1.6); emitBubble(best.carriers[0], '合抬加速！', 1.6);
+      addFloatText(best.x, 1.8, best.z, '🤝 双人合抬！抗风加速', '#7affd1', 15);
+    } else if (wasMidAir) {
+      emitBubble(p, '接住啦！', 1.3); addFloatText(p.x, 1.7, p.z, '✨ 完美接鱼！', '#6ef3ff', 15);
+    } else if (best.heavy && m.penguins.length > 1 && p.role !== 'ai') {
+      emitBubble(p, '好重！搭把手！', 1.7);
+    }
+    return true;
+  }
+
+  function computeThrowArc(fromX, fromZ, toX, toZ, maxRange) {
+    let dx = toX - fromX, dz = toZ - fromZ, dist = Math.hypot(dx, dz);
+    if (dist < 0.2) { dx = 0; dz = -2.2; }
+    else if (dist > maxRange) { dx = (dx / dist) * maxRange; dz = (dz / dist) * maxRange; }
+    const clampedDist = Math.hypot(dx, dz);
+    const flightTime = Math.max(0.38, Math.min(0.86, 0.34 + clampedDist * 0.088));
+    const gravity = 19.5, startY = 1.05;
+    return {
+      vx: dx / flightTime, vz: dz / flightTime,
+      vy: (0.15 - startY + 0.5 * gravity * flightTime * flightTime) / flightTime,
+      flightTime, targetX: fromX + dx, targetZ: fromZ + dz, gravity, startY
+    };
+  }
+
+  function getMaxThrowRange(fish) {
+    if (!fish) return 4.8;
+    if (fish.carriers.length >= 2) return 6.2;
+    if (fish.heavy) return 3.6;
+    if (fish.points === 2) return 4.9;
+    return 5.8;
+  }
+
+  function throwCarriedFish(p, targetX, targetZ) {
+    const f = p.holdingFish; if (!f) return;
+    const m = state.match, ship = m.mapDef.shipZone;
+    const arc = computeThrowArc(f.x, f.z, targetX, targetZ, getMaxThrowRange(f));
+    [...f.carriers].forEach(c => {
+      c.holdingFish = null; c.aiming = false; c.facing = Math.atan2(arc.vz, arc.vx);
+      if (c.role === 'ai') { c.ai.targetFishId = null; c.ai.aimWait = 0; c.ai.postThrowReturn = 1.45; }
+    });
+    f.carriers = []; f.state = 'thrown'; f.airAge = 0;
+    f.aimedAtShip = Math.hypot(arc.targetX - ship.x, arc.targetZ - ship.z) <= ship.r + 0.5;
+    f.y = arc.startY; f.vx = arc.vx; f.vy = arc.vy; f.vz = arc.vz;
+    f.spin = (arc.vx >= 0 ? 1 : -1) * 9.5; f.thrownBy = p.id;
+    sfx.playThrow();
+    spawnParticles(f.x, 1.0, f.z, 10, { color: '#fff8c4', speed: 2.8, up: 2.5, size: 4.5, life: 0.45 });
+
+    if (!f.aimedAtShip) {
+      const receiver = m.penguins.find(o => o !== p && !o.holdingFish && o.waterTimer <= 0 && Math.hypot(o.x - arc.targetX, o.z - arc.targetZ) < 2.5);
+      if (receiver) {
+        emitBubble(p, '接住！', 1.3);
+        if (receiver.role === 'ai') { receiver.ai.state = 'catch_fish'; receiver.ai.targetFishId = f.id; }
+      }
+    }
+  }
+
+  function triggerShout(p) {
+    const m = state.match; if (!m || !m.started || p.waterTimer > 0) return;
+    sfx.playShout();
+    let msg = '这边走！';
+    if (p.holdingFish && p.holdingFish.heavy && p.holdingFish.carriers.length === 1) {
+      msg = '搭把手！';
+      let bestAi = null, bestD = 99;
+      for (const o of m.penguins) {
+        if (o.role === 'ai' && !o.holdingFish && o.waterTimer <= 0) {
+          const d = Math.hypot(o.x - p.x, o.z - p.z);
+          if (d < bestD) { bestD = d; bestAi = o; }
+        }
+      }
+      if (bestAi) { bestAi.ai.state = 'assist_carry'; bestAi.ai.targetFishId = p.holdingFish.id; emitBubble(bestAi, '来帮你抬！', 1.7); }
+    } else if (p.holdingFish) msg = '接住鱼！';
+    else msg = ['这边走！', '快装船！', '冲鸭！', '好耶！'][Math.floor(Math.random() * 4)];
+    emitBubble(p, msg, 1.8);
+    spawnParticles(p.x, p.y + 1.4, p.z, 6, { color: '#ffffff', speed: 1.8, up: 2.0, size: 3.5, life: 0.4 });
+  }
+
+  function shipFish(fish) {
+    const m = state.match; if (!m || fish.state === 'shipped') return;
+    fish.state = 'shipped';
+    [...fish.carriers].forEach(c => { c.holdingFish = null; c.aiming = false; });
+    fish.carriers = [];
+
+    const now = state.time;
+    m.streak = (now - m.lastScoreAt <= 11.5) ? m.streak + 1 : 1;
+    m.lastScoreAt = now; m.bestStreak = Math.max(m.bestStreak, m.streak);
+
+    let bonusSec = 0;
+    if (m.streak >= 2) { bonusSec = 3; m.timeLeft = Math.min(m.mapDef.duration + 30, m.timeLeft + bonusSec); }
+    m.score += fish.points; m.shipCelebrate = 0.85;
+
+    const contributors = fish.lastOwnerIds.length > 0 ? fish.lastOwnerIds : [0];
+    const mainId = contributors[contributors.length - 1];
+    const mainP = m.penguins.find(p => p.id === mainId);
+    if (mainP) { mainP.stats.shipped += 1; mainP.stats.points += fish.points; if (mainP.role === 'ai') emitBubble(mainP, '好耶！', 1.4); }
+    contributors.forEach(cid => { if (cid !== mainId) { const h = m.penguins.find(p => p.id === cid); if (h) h.stats.assists += 1; } });
+
+    sfx.playScore(m.streak); cam.shake(0.18, 0.16);
+    spawnParticles(m.mapDef.shipZone.x, 0.6, m.mapDef.shipZone.z, 26, { confetti: true, speed: 4.8, up: 6.2, size: 6.5, life: 1.05, gravity: 11 });
+    addFloatText(m.mapDef.shipZone.x, 1.8, m.mapDef.shipZone.z, `装船 +${fish.points} 分` + (bonusSec ? ` · +${bonusSec}秒` : ''), fish.crown ? '#ffd83b' : '#73ffb7', fish.crown ? 22 : 18);
+
+    const toast = document.getElementById('comboToast');
+    toast.textContent = m.streak >= 2 ? `🎉 ${fish.name}装船 +${fish.points} 分 · 连运 ${m.streak} 条 +${bonusSec} 秒！` : `🐟 ${fish.name}装船成功 +${fish.points} 分！`;
+    toast.classList.add('show');
+    clearTimeout(m._comboTimer); m._comboTimer = setTimeout(() => toast.classList.remove('show'), 2100);
+
+    const slot = m.fishSlots[fish.slotIndex]; if (slot) slot.respawnTimer = 2.0;
+    if (m.score >= m.goal && !m.ended) endMatch(true);
+    updateHud();
+  }
+
+  function endMatch(victory) {
+    const m = state.match; if (!m || m.ended) return;
+    m.ended = true; m.started = false;
+    if (victory) { sfx.playVictory(); spawnParticles(0, 1.5, 2.0, 50, { confetti: true, speed: 6.5, up: 8, size: 7, life: 1.5 }); }
+    else sfx.playSealBonk();
+    setTimeout(() => { if (state.match) showResultModal(victory); }, victory ? 750 : 350);
+  }
+
+  /* 6. 智能协作 AI */
+  function updateAI(p, dt) {
+    const m = state.match, ai = p.ai, ship = m.mapDef.shipZone;
+    ai.jumpCd = Math.max(0, ai.jumpCd - dt); ai.shoutCd = Math.max(0, ai.shoutCd - dt);
+    ai.postThrowReturn = Math.max(0, ai.postThrowReturn - dt);
+
+    if (p.holdingFish && p.holdingFish.carriers.length === 2) {
+      const partner = p.holdingFish.carriers.find(c => c !== p);
+      if (partner && partner.role !== 'ai') {
+        const dx = partner.x - p.x, dz = partner.z - p.z, dist = Math.hypot(dx, dz);
+        let ix = 0, iz = 0; if (dist > 0.72) { ix = dx / dist; iz = dz / dist; }
+        if (!partner.grounded && p.grounded && ai.jumpCd <= 0) { p.jumpBuf = 0.12; ai.jumpCd = 0.5; }
+        return { ix, iz };
+      }
+    }
+
+    if (p.holdingFish) {
+      const f = p.holdingFish, distShip = Math.hypot(ship.x - p.x, ship.z - p.z);
+      if (distShip <= getMaxThrowRange(f) - 0.55 && p.grounded) {
+        p.aiming = true; p.aimX = ship.x; p.aimZ = ship.z; p.facing = Math.atan2(ship.z - p.z, ship.x - p.x);
+        ai.aimWait += dt;
+        if (ai.aimWait >= 0.42) { ai.aimWait = 0; throwCarriedFish(p, ship.x, ship.z); }
+        return { ix: 0, iz: 0 };
+      }
+      p.aiming = false; ai.aimWait = 0;
+      return steerAcrossPlatforms(p, ship.x, ship.z + 0.45, dt);
+    }
+
+    p.aiming = false;
+    if (ai.postThrowReturn > 0) return steerAcrossPlatforms(p, (p.id - 1.5) * 1.8, 9.5, dt);
+
+    let targetFish = null;
+    const heavyHelp = m.fishes.find(f => f.state === 'carried' && f.heavy && f.carriers.length === 1 && f.carriers[0].role !== 'ai');
+    if (heavyHelp && (ai.state === 'assist_carry' || Math.hypot(heavyHelp.x - p.x, heavyHelp.z - p.z) < 3.6)) {
+      targetFish = heavyHelp;
+      if (Math.hypot(heavyHelp.x - p.x, heavyHelp.z - p.z) < 1.55) { tryGrabOrCatch(p); return { ix: 0, iz: 0 }; }
+    }
+
+    if (!targetFish) {
+      let bestScore = -999;
+      for (const f of m.fishes) {
+        if (f.state === 'shipped' || f.carriers.length >= 1) continue;
+        if (f.state === 'thrown' && (f.aimedAtShip || f.airAge < 0.25)) continue;
+        if (Math.hypot(f.x - ship.x, f.z - ship.z) < ship.r + 0.95) continue;
+        const claimed = m.penguins.some(o => o !== p && o.role === 'ai' && o.ai.targetFishId === f.id);
+        const sc = (10 - f.z) * 1.1 - Math.hypot(f.x - p.x, f.z - p.z) - (claimed ? 7 : 0) + f.points * 0.6;
+        if (sc > bestScore) { bestScore = sc; targetFish = f; }
+      }
+    }
+
+    if (!targetFish) return steerAcrossPlatforms(p, (p.id - 1.5) * 1.6, 9.4, dt);
+    ai.targetFishId = targetFish.id;
+    if (Math.hypot(targetFish.x - p.x, targetFish.z - p.z) < 1.42) { tryGrabOrCatch(p); return { ix: 0, iz: 0 }; }
+    return steerAcrossPlatforms(p, targetFish.x, targetFish.z, dt);
+  }
+
+  function steerAcrossPlatforms(p, goalX, goalZ) {
+    const m = state.match, curPlat = p.onPlatform || findPlatformAt(p.x, p.z, 0.35), goalPlat = findPlatformAt(goalX, goalZ, 0.5);
+    let destX = goalX, destZ = goalZ, needJump = false, waitAtEdge = false;
+
+    if (curPlat && goalPlat && curPlat !== goalPlat) {
+      const goingUp = goalZ < p.z;
+      let bestNext = null, bestCost = 1e9;
+      for (const plat of m.platforms) {
+        if (plat === curPlat) continue;
+        const dz = plat.z - curPlat.z;
+        if ((goingUp && dz >= -0.4) || (!goingUp && dz <= 0.4)) continue;
+        if (Math.abs(dz) - (plat.d + curPlat.d) * 0.5 > 2.3) continue;
+        const xGap = Math.max(0, Math.abs(plat.x - p.x) - plat.w * 0.45);
+        const sealPen = m.seals.some(s => s.platform === plat && Math.abs(s.x - p.x) < 1.2) ? 1.8 : 0;
+        const cost = xGap * 1.4 + Math.abs(plat.x - goalX) * 0.5 + Math.abs(dz) * 0.7 + sealPen;
+        if (cost < bestCost) { bestCost = cost; bestNext = plat; }
+      }
+      if (bestNext) {
+        const clampX = Math.max(bestNext.x - bestNext.w * 0.36, Math.min(bestNext.x + bestNext.w * 0.36, p.x));
+        const edgeX = Math.max(curPlat.x - curPlat.w * 0.4, Math.min(curPlat.x + curPlat.w * 0.4, clampX));
+        const edgeZ = goingUp ? curPlat.z - curPlat.d * 0.44 : curPlat.z + curPlat.d * 0.44;
+        const landZ = goingUp ? bestNext.z + bestNext.d * 0.34 : bestNext.z - bestNext.d * 0.34;
+        const jumpDist = Math.hypot(clampX - p.x, landZ - p.z), nearEdge = Math.abs(p.z - edgeZ) < 0.55;
+        if (jumpDist <= 2.95 && nearEdge) { destX = clampX; destZ = landZ; needJump = true; }
+        else if (nearEdge && jumpDist > 2.95) { destX = edgeX; destZ = edgeZ + (goingUp ? 0.28 : -0.28); waitAtEdge = true; }
+        else { destX = edgeX; destZ = edgeZ; }
+      }
+    }
+
+    for (const s of m.seals) {
+      if (Math.hypot(s.x - p.x, s.z - p.z) < 1.35) {
+        if (p.grounded && p.ai.jumpCd <= 0) { p.jumpBuf = 0.12; p.ai.jumpCd = 0.65; }
+        destX += (p.x >= s.x ? 1.1 : -1.1);
+      }
+    }
+
+    const dx = destX - p.x, dz = destZ - p.z, d = Math.hypot(dx, dz);
+    let ix = d > 0.12 ? dx / d : 0, iz = d > 0.12 ? dz / d : 0;
+
+    if (needJump && p.grounded && p.ai.jumpCd <= 0) {
+      p.jumpBuf = 0.14; p.ai.jumpCd = 0.55;
+      if (Math.random() < 0.08 && p.ai.shoutCd <= 0) { emitBubble(p, p.holdingFish ? '这边走！' : '冲呀！', 1.3); p.ai.shoutCd = 6.5; }
+    } else if (!waitAtEdge && p.grounded && !needJump) {
+      if (!findPlatformAt(p.x + ix * 0.55, p.z + iz * 0.55, 0.05)) {
+        if (findPlatformAt(p.x + ix * 1.9, p.z + iz * 1.9, 0.2) && p.ai.jumpCd <= 0) { p.jumpBuf = 0.14; p.ai.jumpCd = 0.55; }
+        else { ix *= 0.15; iz *= 0.15; }
+      }
+    }
+    return { ix, iz };
+  }
+
+  /* 7. 每帧物理与关卡系统更新 */
+  function updateMatch(dt) {
+    const m = state.match; if (!m || state.paused) return;
+
+    for (const p of m.platforms) {
+      p.prevX = p.x;
+      if (p.ampX > 0) p.x = p.baseX + Math.sin(state.time * p.speed + p.phase) * p.ampX;
+      p.vx = (p.x - p.prevX) / Math.max(dt, 1e-4);
+    }
+
+    if (!m.started && !m.ended) {
+      const prevInt = Math.ceil(m.countdown);
+      m.countdown -= dt;
+      const curInt = Math.ceil(m.countdown);
+      if (curInt !== prevInt && curInt >= 1 && curInt <= 3) { sfx.playCountdown(false); showCountdownUI(); }
+      if (m.countdown <= 0) {
+        m.started = true; m.goBanner = 1.0; sfx.playCountdown(true); showCountdownUI();
+        m.penguins.forEach((p, idx) => { if (p.role === 'ai' && idx === 1) emitBubble(p, '搭把手！', 1.7); });
+      }
+      updateParticles(dt); return;
+    }
+
+    if (m.goBanner > 0) { m.goBanner = Math.max(0, m.goBanner - dt); if (!m.goBanner) document.getElementById('countdownBox').classList.remove('active'); }
+    if (m.shipCelebrate > 0) m.shipCelebrate = Math.max(0, m.shipCelebrate - dt);
+    if (!m.ended) { m.timeLeft = Math.max(0, m.timeLeft - dt); if (m.timeLeft <= 0) endMatch(m.score >= m.goal); }
+
+    const windEl = document.getElementById('windBanner');
+    if (m.mapDef.wind && !m.ended) {
+      const w = m.wind; w.timer -= dt;
+      if (w.state === 'calm') {
+        w.strength = Math.max(0, w.strength - dt * 2.5); windEl.classList.remove('active', 'warning');
+        if (w.timer <= 0) {
+          w.state = 'warn'; w.timer = 2.4; w.dir = Math.random() > 0.5 ? 1 : -1;
+          windEl.textContent = w.dir > 0 ? '⚠️ 横风要来了！ →→→' : '⚠️ 横风要来了！ ←←←';
+          windEl.classList.add('active', 'warning'); sfx.playWindGust();
+        }
+      } else if (w.state === 'warn') {
+        if (w.timer <= 0) {
+          w.state = 'blow'; w.timer = 4.6;
+          windEl.textContent = w.dir > 0 ? '💨 横风 →→→（结伴抬鱼更抗风）' : '💨 ←←← 横风（结伴抬鱼更抗风）';
+          windEl.classList.remove('warning'); windEl.classList.add('active'); sfx.playWindGust();
+        }
+      } else if (w.state === 'blow') {
+        w.strength = Math.min(1, w.strength + dt * 3.0);
+        if (Math.random() < 0.45) m.windStreaks.push({ x: w.dir > 0 ? -8.5 : 8.5, y: 0.5 + Math.random() * 2.2, z: 1.0 + Math.random() * 9.5, len: 1.8 + Math.random() * 2.2, speed: (11 + Math.random() * 6) * w.dir, alpha: 0.35 + Math.random() * 0.4 });
+        if (w.timer <= 0) { w.state = 'calm'; w.timer = 10.5; }
+      }
+    } else windEl.classList.remove('active', 'warning');
+
+    for (let i = m.windStreaks.length - 1; i >= 0; i--) {
+      m.windStreaks[i].x += m.windStreaks[i].speed * dt;
+      if (Math.abs(m.windStreaks[i].x) > 10.5) m.windStreaks.splice(i, 1);
+    }
+
+    for (const s of m.seals) {
+      const prevX = s.x; s.x = s.platform.x + Math.sin(state.time * s.speed + s.phase) * s.range; s.z = s.platform.z + s.offsetZ;
+      s.vx = (s.x - prevX) / Math.max(dt, 1e-4);
+      if (Math.abs(s.vx) > 0.05) s.facing = s.vx >= 0 ? 0 : Math.PI;
+      s.wobble += dt * 7;
+    }
+
+    const gravity = 22;
+    for (const p of m.penguins) {
+      if (p.bubbleTimer > 0) { p.bubbleTimer -= dt; if (p.bubbleTimer <= 0) p.bubble = null; }
+      p.blinkTimer -= dt; if (p.blinkTimer < -0.14) p.blinkTimer = 2.0 + Math.random() * 2.8;
+      if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
+      if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
+      if (p.stunTimer > 0) p.stunTimer = Math.max(0, p.stunTimer - dt);
+      if (p.jumpBuf > 0) p.jumpBuf = Math.max(0, p.jumpBuf - dt);
+
+      if (p.waterTimer > 0) {
+        p.waterTimer -= dt; p.y = -0.55 + Math.sin(state.time * 12) * 0.08;
+        if (p.waterTimer <= 0) {
+          p.x = p.safeX; p.z = p.safeZ; p.y = 1.4; p.vx = 0; p.vy = 2.0; p.vz = 0; p.grounded = false;
+          spawnParticles(p.x, 0.2, p.z, 10, { color: '#d8f4ff', speed: 2.0, up: 2.6, size: 4, life: 0.45 });
+        }
+        continue;
+      }
+
+      let ix = 0, iz = 0;
+      if (p.stunTimer <= 0) {
+        if (p.role === 'p1') {
+          if (state.keys.has('KeyA')) ix -= 1; if (state.keys.has('KeyD')) ix += 1;
+          if (state.keys.has('KeyW')) iz -= 1; if (state.keys.has('KeyS')) iz += 1;
+          if (p.aiming && !state.mouse.down) { const mr = getMaxThrowRange(p.holdingFish); p.aimX = p.x + Math.cos(p.facing) * mr * 0.85; p.aimZ = p.z + Math.sin(p.facing) * mr * 0.85; }
+          else if (p.aiming && state.mouse.down) { p.aimX = state.mouse.worldX; p.aimZ = state.mouse.worldZ; p.facing = Math.atan2(p.aimZ - p.z, p.aimX - p.x); }
+        } else if (p.role === 'p2') {
+          if (state.keys.has('ArrowLeft')) ix -= 1; if (state.keys.has('ArrowRight')) ix += 1;
+          if (state.keys.has('ArrowUp')) iz -= 1; if (state.keys.has('ArrowDown')) iz += 1;
+          if (p.aiming) { const mr = getMaxThrowRange(p.holdingFish); p.aimX = p.x + Math.cos(p.facing) * mr * 0.88; p.aimZ = p.z + Math.sin(p.facing) * mr * 0.88; }
+        } else if (p.role === 'ai') { const inp = updateAI(p, dt); ix = inp.ix; iz = inp.iz; }
+      }
+
+      const ilen = Math.hypot(ix, iz); if (ilen > 1) { ix /= ilen; iz /= ilen; }
+      const onIce = !p.onPlatform || p.onPlatform.kind === 'ice';
+      const coCarryingWithHuman = p.holdingFish && p.holdingFish.carriers.some(c => c.role !== 'ai');
+      const baseSpeed = (p.role === 'ai' && !coCarryingWithHuman) ? 3.45 : 4.65;
+      let speedMult = 1.0;
+      if (p.holdingFish) speedMult = p.holdingFish.carriers.length >= 2 ? 1.06 : (1 - p.holdingFish.weight);
+      if (p.aiming) speedMult *= 0.42;
+      if (p.dashTimer > 0) speedMult = 1.72;
+
+      const accel = p.grounded ? (onIce ? 5.6 : 16.5) : 4.2;
+      const drag = p.grounded ? (onIce ? 2.6 : 12.5) : 0.8;
+
+      if (ilen > 0.05) {
+        p.vx += (ix * baseSpeed * speedMult - p.vx) * Math.min(1, accel * dt);
+        p.vz += (iz * baseSpeed * speedMult - p.vz) * Math.min(1, accel * dt);
+        if (!p.aiming) {
+          let diff = Math.atan2(iz, ix) - p.facing;
+          while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+          p.facing += diff * Math.min(1, 14 * dt);
+        }
+      } else { p.vx *= Math.max(0, 1 - drag * dt); p.vz *= Math.max(0, 1 - drag * dt); }
+
+      if (m.wind.strength > 0.05) {
+        let windResist = 1.0;
+        if (p.onPlatform && p.onPlatform.kind === 'bridge') windResist *= 0.45;
+        if (p.holdingFish && p.holdingFish.carriers.length >= 2) windResist *= 0.22;
+        else if (p.holdingFish && p.holdingFish.heavy) windResist *= 1.35;
+        p.vx += m.wind.dir * m.wind.strength * 5.2 * windResist * dt;
+      }
+
+      if (p.dashTimer > 0) {
+        p.vx = Math.cos(p.facing) * 7.8; p.vz = Math.sin(p.facing) * 7.8;
+        if (Math.random() < 0.65) spawnParticles(p.x, 0.1, p.z, 1, { color: '#e6f9ff', speed: 1.0, up: 1.4, size: 3.5, life: 0.3 });
+      }
+
+      if (p.grounded) p.coyote = 0.14; else p.coyote = Math.max(0, p.coyote - dt);
+      if (p.jumpBuf > 0 && p.coyote > 0) {
+        p.vy = (p.holdingFish && p.holdingFish.heavy && p.holdingFish.carriers.length === 1) ? 7.4 : 8.4;
+        p.grounded = false; p.coyote = 0; p.jumpBuf = 0; sfx.playJump();
+        spawnParticles(p.x, 0.08, p.z, 5, { color: '#ffffff', speed: 1.5, up: 1.2, size: 3.5, life: 0.3 });
+      }
+
+      if (p.grounded && p.onPlatform) p.x += p.onPlatform.vx * dt;
+      p.x = Math.max(-6.4, Math.min(6.4, p.x + p.vx * dt));
+      p.z = Math.max(0.45, Math.min(11.15, p.z + p.vz * dt));
+      if (!p.grounded) { p.vy -= gravity * dt; p.y += p.vy * dt; }
+
+      const plat = findPlatformAt(p.x, p.z, 0.19);
+      if (p.y <= 0) {
+        if (plat) {
+          if (!p.grounded && p.vy < -2) spawnParticles(p.x, 0.05, p.z, 5, { color: '#e6f7ff', speed: 1.6, up: 1.1, size: 3, life: 0.28 });
+          p.y = 0; p.vy = 0; p.grounded = true; p.onPlatform = plat;
+          if (plat.kind !== 'ice') { p.safeX = Math.max(plat.x - plat.w * 0.36, Math.min(plat.x + plat.w * 0.36, p.x)); p.safeZ = plat.z; }
+        } else {
+          p.grounded = false; p.onPlatform = null;
+          if (p.y < -0.25) {
+            p.waterTimer = 0.95; p.stats.splashes += 1;
+            if (p.holdingFish) releaseFishFromPenguin(p, { vx: 0, vy: 2.2, vz: 0 });
+            sfx.playSplash(); emitBubble(p, '咕噜咕噜…', 1.0);
+            spawnParticles(p.x, 0.1, p.z, 18, { color: '#e3f9ff', speed: 3.4, up: 4.5, size: 5, life: 0.6 });
+          }
+        }
+      } else p.onPlatform = null;
+
+      const spd = Math.hypot(p.vx, p.vz);
+      if (p.grounded && spd > 0.25) p.waddle += dt * (4 + spd * 2.2);
+
+      if (p.grounded && p.stunTimer <= 0 && p.y < 0.35) {
+        for (const s of m.seals) {
+          const d = Math.hypot(p.x - s.x, p.z - s.z);
+          if (d < 0.85) {
+            const nx = (p.x - s.x) / Math.max(0.05, d), nz = (p.z - s.z) / Math.max(0.05, d);
+            p.vx = nx * 5.6 + s.vx * 0.6; p.vz = nz * 4.8; p.vy = 4.2; p.y = 0.1; p.grounded = false; p.stunTimer = 0.55;
+            sfx.playSealBonk(); cam.shake(0.16, 0.16); emitBubble(p, '哎呀好滑！', 1.3);
+            spawnParticles(p.x, 0.7, p.z, 10, { color: '#ffea6e', speed: 3.2, up: 3.0, size: 4.5, life: 0.45 });
+            if (p.holdingFish) releaseFishFromPenguin(p, { vx: nx * 3.0, vy: 5.0, vz: nz * 3.0 });
+            break;
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < m.penguins.length; i++) {
+      for (let j = i + 1; j < m.penguins.length; j++) {
+        const a = m.penguins[i], b = m.penguins[j];
+        if (a.waterTimer > 0 || b.waterTimer > 0) continue;
+        const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+        const minD = (a.holdingFish && a.holdingFish === b.holdingFish) ? 0.62 : 0.72;
+        if (d > 0.001 && d < minD) { const push = (minD - d) * 0.35; a.x -= (dx / d) * push; a.z -= (dz / d) * push; b.x += (dx / d) * push; b.z += (dz / d) * push; }
+      }
+    }
+
+    const ship = m.mapDef.shipZone;
+    for (let i = m.fishes.length - 1; i >= 0; i--) {
+      const f = m.fishes[i];
+      if (f.state === 'shipped') { m.fishes.splice(i, 1); continue; }
+      f.wiggle += dt * (f.state === 'carried' ? 11 : 5); f.bob += dt * 3;
+
+      if (f.state === 'carried') {
+        if (f.carriers.length === 1) {
+          const c = f.carriers[0]; f.x = c.x; f.z = c.z; f.y = c.y + 1.08 + Math.sin(c.waddle) * 0.04; f.rot = c.facing;
+        } else if (f.carriers.length >= 2) {
+          const c0 = f.carriers[0], c1 = f.carriers[1];
+          f.x = (c0.x + c1.x) * 0.5; f.z = (c0.z + c1.z) * 0.5; f.y = Math.max(c0.y, c1.y) + 1.12;
+          f.rot = Math.atan2(c1.z - c0.z, c1.x - c0.x);
+          if (Math.hypot(c1.x - c0.x, c1.z - c0.z) > 1.75) releaseFishFromPenguin(c1);
+        }
+        if (Math.hypot(f.x - ship.x, f.z - ship.z) <= ship.r + 0.15) shipFish(f);
+      } else if (f.state === 'thrown') {
+        f.airAge += dt; f.vy -= 19.5 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.rot += f.spin * dt;
+        if (Math.random() < 0.55) spawnParticles(f.x, f.y, f.z, 1, { color: f.crown ? '#ffe366' : '#ccf4ff', speed: 0.5, up: 0.4, size: 3.5, life: 0.25, gravity: 2 });
+
+        if (f.vy <= 0 && f.y <= 0.72 && Math.hypot(f.x - ship.x, f.z - ship.z) <= ship.r + 0.32) { shipFish(f); continue; }
+        if (!f.aimedAtShip && f.airAge > 0.24 && f.vy < 1.0 && f.y < 1.35 && Math.hypot(f.x - ship.x, f.z - ship.z) > ship.r + 1.05) {
+          for (const p of m.penguins) {
+            if (p.id === f.thrownBy || p.holdingFish || p.waterTimer > 0) continue;
+            if (p.role === 'ai' && p.ai.postThrowReturn <= 0 && Math.hypot(p.x - f.x, p.z - f.z) < 1.0) { tryGrabOrCatch(p); break; }
+          }
+        }
+        if (f.y <= 0 && f.state === 'thrown') {
+          if (Math.hypot(f.x - ship.x, f.z - ship.z) <= ship.r + 0.4) { shipFish(f); continue; }
+          const plat = findPlatformAt(f.x, f.z, 0.2);
+          if (plat) {
+            f.y = 0;
+            if (Math.abs(f.vy) > 3.2) { f.vy = -f.vy * 0.28; f.vx *= 0.52; f.vz *= 0.52; f.spin *= 0.4; spawnParticles(f.x, 0.08, f.z, 6, { color: '#ffffff', speed: 1.5, up: 1.4, size: 3.5, life: 0.3 }); }
+            else { f.vy = 0; f.vx *= Math.max(0, 1 - 4.5 * dt); f.vz *= Math.max(0, 1 - 4.5 * dt); if (Math.hypot(f.vx, f.vz) < 0.35) { f.state = 'idle'; f.vx = 0; f.vz = 0; } }
+          } else {
+            sfx.playSplash(); spawnParticles(f.x, 0.1, f.z, 14, { color: '#d8f7ff', speed: 3.0, up: 4.0, size: 4.5, life: 0.55 });
+            addFloatText(f.x, 1.0, f.z, '鱼游走啦！码头补货中', '#a8ebff', 13);
+            const slot = m.fishSlots[f.slotIndex]; if (slot) slot.respawnTimer = 1.6;
+            m.fishes.splice(i, 1);
+          }
+        }
+      } else if (f.state === 'idle') {
+        const plat = findPlatformAt(f.x, f.z, 0.25); if (plat) f.x += plat.vx * dt;
+        if (Math.hypot(f.x - ship.x, f.z - ship.z) <= ship.r + 0.18) shipFish(f);
+      }
+    }
+
+    for (const slot of m.fishSlots) {
+      if (slot.respawnTimer > 0) {
+        slot.respawnTimer -= dt;
+        if (slot.respawnTimer <= 0) {
+          const f = m.spawnFishAtSlot(slot);
+          spawnParticles(f.x, 0.3, f.z, 10, { color: '#fff3a1', speed: 2.0, up: 3.0, size: 4, life: 0.45 });
+        }
+      }
+    }
+    updateParticles(dt); updateHud();
+  }
+
+  function updateParticles(dt) {
+    const m = state.match; if (!m) return;
+    for (let i = m.particles.length - 1; i >= 0; i--) {
+      const pt = m.particles[i]; pt.life -= dt;
+      if (pt.life <= 0) { m.particles.splice(i, 1); continue; }
+      pt.vy -= pt.gravity * dt; pt.x += pt.vx * dt; pt.y = Math.max(0.02, pt.y + pt.vy * dt); pt.z += pt.vz * dt; pt.rot += dt * 7;
+    }
+    for (let i = m.floatTexts.length - 1; i >= 0; i--) {
+      const ft = m.floatTexts[i]; ft.life -= dt; ft.y += dt * 1.1;
+      if (ft.life <= 0) m.floatTexts.splice(i, 1);
+    }
+  }
+
+  /* 8. 3D 透视渲染引擎 */
+  function roundRectPath(c, x, y, w, h, r) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    c.beginPath(); c.moveTo(x + rr, y); c.arcTo(x + w, y, x + w, y + h, rr); c.arcTo(x + w, y + h, x, y + h, rr); c.arcTo(x, y + h, x, y, rr); c.arcTo(x, y, x + w, y, rr); c.closePath();
+  }
+  function drawQuad(pts, fill, stroke = null, lw = 2) {
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(); }
+  }
+
+  function drawOceanBackground(w, h, theme) {
+    const isAurora = theme === 'aurora', g = ctx.createLinearGradient(0, 0, 0, h);
+    if (isAurora) { g.addColorStop(0, '#0d1b3d'); g.addColorStop(0.28, '#143366'); g.addColorStop(0.65, '#195488'); g.addColorStop(1, '#113c6b'); }
+    else { g.addColorStop(0, '#8ad9ff'); g.addColorStop(0.22, '#4cc4ef'); g.addColorStop(0.6, '#239fd5'); g.addColorStop(1, '#167eb3'); }
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+
+    if (isAurora) {
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      for (let k = 0; k < 4; k++) {
+        const ag = ctx.createLinearGradient(0, h * (0.08 + k * 0.2), w, h * (0.3 + k * 0.18));
+        ag.addColorStop(0, 'rgba(30,245,190,0)');
+        ag.addColorStop(0.28, k % 2 === 0 ? 'rgba(48,250,200,0.32)' : 'rgba(186,102,255,0.28)');
+        ag.addColorStop(0.68, k % 2 === 0 ? 'rgba(142,114,255,0.28)' : 'rgba(72,232,255,0.26)');
+        ag.addColorStop(1, 'rgba(65,226,255,0)');
+        ctx.fillStyle = ag; ctx.beginPath();
+        const baseY = h * (0.1 + k * 0.22); ctx.moveTo(0, baseY);
+        for (let x = 0; x <= w; x += 44) ctx.lineTo(x, baseY + Math.sin(x * 0.0065 + state.time * (0.75 + k * 0.18) + k * 1.9) * 32);
+        ctx.lineTo(w, baseY + 115); ctx.lineTo(0, baseY + 115); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      ctx.save();
+      for (let s = 0; s < 18; s++) {
+        const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(state.time * 2.4 + s * 1.7));
+        ctx.fillStyle = `rgba(215, 252, 255, ${tw})`;
+        ctx.beginPath(); ctx.arc(((s * 173) % 100) / 100 * w, ((s * 59) % 85) / 100 * h, 1.5 + (s % 2), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.save();
+    for (let i = 0; i < 28; i++) {
+      const pr = cam.project(((i * 3.7) % 15) - 7.5 + Math.sin(state.time * 0.7 + i) * 0.35, -0.05, ((i * 2.13) % 11.5) + 0.3);
+      const len = (0.36 + (i % 3) * 0.16) * pr.scale;
+      ctx.strokeStyle = isAurora ? 'rgba(155, 248, 255, 0.22)' : 'rgba(255, 255, 255, 0.32)';
+      ctx.lineWidth = Math.max(1.5, pr.scale * 0.045); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pr.x - len * 0.5, pr.y); ctx.quadraticCurveTo(pr.x, pr.y - pr.scale * 0.05, pr.x + len * 0.5, pr.y); ctx.stroke();
+    }
+    ctx.restore();
+
+    for (const wh of state.whales) {
+      const pr = cam.project(wh.x, -0.18 + Math.sin(state.time * 1.6 + wh.phase) * 0.06, wh.z + Math.sin(state.time * wh.speed + wh.phase) * 1.4), s = pr.scale;
+      ctx.save(); ctx.translate(pr.x, pr.y); ctx.scale(wh.side > 0 ? -1 : 1, 1);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(1.5, s * 0.04);
+      ctx.beginPath(); ctx.ellipse(0, s * 0.06, s * 0.95, s * 0.35, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = isAurora ? '#2a568a' : '#2a6f9e';
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.72, s * 0.34, -0.12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c2ecff'; ctx.beginPath(); ctx.ellipse(s * 0.18, s * 0.12, s * 0.36, s * 0.14, 0.05, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(-s * 0.65, -s * 0.05); ctx.rotate(Math.sin(state.time * 2.5 + wh.phase) * 0.2);
+      ctx.fillStyle = isAurora ? '#2a568a' : '#2a6f9e';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-s * 0.34, -s * 0.24); ctx.lineTo(-s * 0.22, 0); ctx.lineTo(-s * 0.32, s * 0.2); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#102944'; ctx.beginPath(); ctx.arc(s * 0.42, -s * 0.03, s * 0.055, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    for (const bf of state.bgFloes) drawIceBlock3D(bf.x, bf.z, bf.w, bf.d, 0.28, isAurora, true);
+
+    for (const b of state.buoys) {
+      const pr = cam.project(b.x, 0, b.z), s = pr.scale;
+      ctx.save(); ctx.translate(pr.x, pr.y);
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, s * 0.04, s * 0.28, s * 0.12, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.rotate(Math.sin(state.time * 2.2 + b.p) * 0.18);
+      ctx.fillStyle = '#ff5640'; ctx.strokeStyle = '#183654'; ctx.lineWidth = Math.max(1.5, s * 0.035);
+      ctx.beginPath(); ctx.arc(0, -s * 0.05, s * 0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-s * 0.15, -s * 0.1, s * 0.3, s * 0.09);
+      ctx.beginPath(); ctx.moveTo(0, -s * 0.22); ctx.lineTo(0, -s * 0.44); ctx.stroke();
+      ctx.fillStyle = isAurora ? '#6ef7ff' : '#ffe259'; ctx.beginPath(); ctx.arc(0, -s * 0.46, s * 0.065, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawIceBlock3D(x, z, w, d, thick = 0.42, isAurora = false, isDeco = false) {
+    const hw = w * 0.5, hd = d * 0.5;
+    const c0 = cam.project(x - hw, 0, z - hd), c1 = cam.project(x + hw, 0, z - hd), c2 = cam.project(x + hw, 0, z + hd), c3 = cam.project(x - hw, 0, z + hd);
+    const b0 = cam.project(x - hw, -thick, z - hd), b1 = cam.project(x + hw, -thick, z - hd), b2 = cam.project(x + hw, -thick, z + hd), b3 = cam.project(x - hw, -thick, z + hd);
+    ctx.save();
+    ctx.fillStyle = isAurora ? 'rgba(6,20,48,0.42)' : 'rgba(10,74,118,0.26)';
+    ctx.beginPath(); ctx.moveTo(b3.x - 6, b3.y + 7); ctx.lineTo(b2.x + 6, b2.y + 7); ctx.lineTo(b1.x + 5, b1.y + 4); ctx.lineTo(b0.x - 5, b0.y + 4); ctx.closePath(); ctx.fill();
+    const sideFront = isAurora ? '#6eb9e8' : '#8fd4f5', sideDark = isAurora ? '#4a8ec2' : '#6cbbe6';
+    if (c3.x > b0.x) drawQuad([c0, c3, b3, b0], sideDark);
+    if (c2.x < b1.x) drawQuad([c1, c2, b2, b1], sideDark);
+    drawQuad([c3, c2, b2, b3], sideFront, isAurora ? '#2b5f8f' : '#4a98c4', 1.8);
+    const topGrad = ctx.createLinearGradient(c0.x, c0.y, c3.x, c3.y);
+    if (isAurora) { topGrad.addColorStop(0, '#dff7ff'); topGrad.addColorStop(0.55, '#c7ecff'); topGrad.addColorStop(1, '#aedcf7'); }
+    else { topGrad.addColorStop(0, '#ffffff'); topGrad.addColorStop(0.65, '#edf9ff'); topGrad.addColorStop(1, '#d7f1ff'); }
+    drawQuad([c0, c1, c2, c3], topGrad, isAurora ? '#7ec3ea' : '#8dcceb', 2.2);
+    if (!isDeco) {
+      ctx.save(); ctx.beginPath(); ctx.moveTo(c0.x, c0.y); ctx.lineTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineTo(c3.x, c3.y); ctx.closePath(); ctx.clip();
+      ctx.fillStyle = isAurora ? 'rgba(130,255,232,0.16)' : 'rgba(255,255,255,0.55)';
+      ctx.beginPath(); ctx.moveTo(c0.x + (c1.x - c0.x) * 0.16, c0.y); ctx.lineTo(c0.x + (c1.x - c0.x) * 0.36, c0.y); ctx.lineTo(c3.x + (c2.x - c3.x) * 0.18, c3.y); ctx.lineTo(c3.x + (c2.x - c3.x) * 0.02, c3.y); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawBridge3D(x, z, w, d) {
+    const hw = w * 0.5, hd = d * 0.5, thick = 0.24;
+    const c0 = cam.project(x - hw, 0.03, z - hd), c1 = cam.project(x + hw, 0.03, z - hd), c2 = cam.project(x + hw, 0.03, z + hd), c3 = cam.project(x - hw, 0.03, z + hd);
+    const b2 = cam.project(x + hw, -thick, z + hd), b3 = cam.project(x - hw, -thick, z + hd);
+    ctx.fillStyle = 'rgba(12,54,86,0.28)'; ctx.fillRect(b3.x, b3.y + 2, b2.x - b3.x, 8);
+    const postCount = Math.max(2, Math.round(w / 2.2));
+    for (let i = 0; i < postCount; i++) {
+      const px = x - hw + 0.3 + (i / Math.max(1, postCount - 1)) * (w - 0.6);
+      const ptTop = cam.project(px, 0, z + hd - 0.1), ptBot = cam.project(px, -0.58, z + hd - 0.1);
+      ctx.strokeStyle = '#6b4226'; ctx.lineWidth = Math.max(4, ptTop.scale * 0.13); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ptTop.x, ptTop.y); ctx.lineTo(ptBot.x, ptBot.y); ctx.stroke();
+    }
+    drawQuad([c3, c2, b2, b3], '#8f5932', '#523018', 2);
+    drawQuad([c0, c1, c2, c3], '#d59a62', '#5c3518', 2.2);
+    const horizontal = w > d * 1.4, planks = horizontal ? Math.max(6, Math.round(w * 2.2)) : Math.max(5, Math.round(d * 2.6));
+    ctx.strokeStyle = 'rgba(94,52,22,0.45)'; ctx.lineWidth = 1.6;
+    for (let i = 1; i < planks; i++) {
+      const t = i / planks;
+      const pA = horizontal ? cam.project(x - hw + w * t, 0.03, z - hd) : cam.project(x - hw, 0.03, z - hd + d * t);
+      const pB = horizontal ? cam.project(x - hw + w * t, 0.03, z + hd) : cam.project(x + hw, 0.03, z - hd + d * t);
+      ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+    }
+  }
+
+  function drawShipAndTopDock(mapDef) {
+    const sz = mapDef.shipZone, isAurora = mapDef.theme === 'aurora', cel = state.match ? state.match.shipCelebrate : 0;
+    const bob = Math.sin(state.time * 2.5) * 0.06 + (cel > 0 ? Math.sin(cel * 24) * 0.16 : 0);
+    const c = cam.project(sz.x, 0.03, sz.z), rx = sz.r * c.scale, ry = sz.r * c.scale * 0.56, pulse = 1 + Math.sin(state.time * 5) * 0.035;
+
+    ctx.save(); ctx.translate(c.x, c.y);
+    ctx.fillStyle = cel > 0 ? 'rgba(255,222,89,0.48)' : 'rgba(255,112,74,0.18)';
+    ctx.beginPath(); ctx.ellipse(0, 0, rx * pulse, ry * pulse, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ff5738'; ctx.lineWidth = Math.max(3, c.scale * 0.085);
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, c.scale * 0.05); ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.78, ry * 0.78, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-rx * 0.05, 0, rx * 0.3, ry * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(rx * 0.2, 0); ctx.lineTo(rx * 0.36, -ry * 0.22); ctx.lineTo(rx * 0.36, ry * 0.22); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    [-2.5, 2.5].forEach(bx => {
+      const bp = cam.project(bx, 0.28, 0.72), s = bp.scale;
+      ctx.save(); ctx.translate(bp.x, bp.y); ctx.fillStyle = '#d39355'; ctx.strokeStyle = '#5e3619'; ctx.lineWidth = 2;
+      roundRectPath(ctx, -s * 0.35, -s * 0.28, s * 0.7, s * 0.56, 5); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-s * 0.32, -s * 0.25); ctx.lineTo(s * 0.32, s * 0.25); ctx.stroke();
+      ctx.restore();
+    });
+
+    const sp = cam.project(0, 0.35 + bob, -0.35), s = sp.scale;
+    ctx.save(); ctx.translate(sp.x, sp.y);
+    ctx.fillStyle = '#e94f3d'; ctx.strokeStyle = '#183654'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(-s * 1.9, -s * 0.15); ctx.lineTo(s * 1.9, -s * 0.15); ctx.lineTo(s * 1.55, s * 0.36); ctx.lineTo(-s * 1.55, s * 0.36); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-s * 1.85, -s * 0.34, s * 3.7, s * 0.21); ctx.strokeRect(-s * 1.85, -s * 0.34, s * 3.7, s * 0.21);
+    ctx.fillStyle = '#fff9ee'; roundRectPath(ctx, -s * 0.78, -s * 1.05, s * 1.56, s * 0.72, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = isAurora ? '#ffe680' : '#4cc6f5'; roundRectPath(ctx, -s * 0.56, -s * 0.88, s * 1.12, s * 0.34, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e94f3d'; roundRectPath(ctx, -s * 0.9, -s * 1.18, s * 1.8, s * 0.18, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffb82e'; ctx.fillRect(s * 0.26, -s * 1.55, s * 0.3, s * 0.38); ctx.strokeRect(s * 0.26, -s * 1.55, s * 0.3, s * 0.38);
+    for (let k = 0; k < 3; k++) {
+      const p = (state.time * 0.7 + k * 0.33) % 1;
+      ctx.fillStyle = `rgba(255,255,255,${(1 - p) * 0.65})`;
+      ctx.beginPath(); ctx.arc(s * (0.41 + p * 0.28), -s * (1.64 + p * 0.62), s * (0.08 + p * 0.12), 0, Math.PI * 2); ctx.fill();
+    }
+    const sFlags = ['#ff5b45', '#ffd230', '#38d3a8', '#44b4ff'];
+    [-1, 1].forEach(side => {
+      ctx.strokeStyle = '#183654'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(side * s * 0.85, -s * 1.05); ctx.lineTo(side * s * 1.85, -s * 0.34); ctx.stroke();
+      for (let i = 1; i <= 3; i++) {
+        const t = i / 4, fx = side * s * (0.85 + t), fy = -s * (1.05 - t * 0.71);
+        ctx.fillStyle = sFlags[(i + (side > 0 ? 1 : 0)) % sFlags.length];
+        ctx.beginPath(); ctx.moveTo(fx - s * 0.08, fy); ctx.lineTo(fx + s * 0.08, fy); ctx.lineTo(fx, fy + s * 0.16); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    });
+    const badgeY = -s * 0.52;
+    ctx.fillStyle = '#ff5638'; roundRectPath(ctx, -s * 0.76, badgeY - s * 0.22, s * 1.52, s * 0.44, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.font = `900 ${Math.max(12, Math.round(s * 0.25))}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⚓ 装船', 0, badgeY + 1);
+    ctx.restore();
+  }
+
+  function drawBottomDockProps(mapDef) {
+    for (const slot of mapDef.fishSlots) {
+      const p = cam.project(slot.x, 0.03, slot.z), r = 0.58 * p.scale;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.strokeStyle = 'rgba(29,134,198,0.38)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.56, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    const tent = cam.project(-4.15, 0.04, 10.65), s = tent.scale;
+    ctx.save(); ctx.translate(tent.x, tent.y);
+    ctx.fillStyle = 'rgba(15,58,92,0.22)'; ctx.beginPath(); ctx.ellipse(0, s * 0.08, s * 0.78, s * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#c8874b'; ctx.strokeStyle = '#183654'; ctx.lineWidth = 2;
+    roundRectPath(ctx, -s * 0.62, -s * 0.22, s * 1.24, s * 0.3, 4); ctx.fill(); ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      const x0 = -s * 0.68 + i * s * 0.34; ctx.fillStyle = i % 2 === 0 ? '#ff5738' : '#ffffff';
+      ctx.beginPath(); ctx.moveTo(x0 + s * 0.06, -s * 0.52); ctx.lineTo(x0 + s * 0.4, -s * 0.52); ctx.lineTo(x0 + s * 0.34, -s * 0.2); ctx.lineTo(x0, -s * 0.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    const crate = cam.project(4.2, 0.06, 10.6), cs = crate.scale;
+    ctx.save(); ctx.translate(crate.x, crate.y); ctx.fillStyle = '#d39355'; ctx.strokeStyle = '#5e3619'; ctx.lineWidth = 2;
+    roundRectPath(ctx, -cs * 0.32, -cs * 0.38, cs * 0.64, cs * 0.46, 5); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-cs * 0.28, -cs * 0.34); ctx.lineTo(cs * 0.28, cs * 0.04); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPenguinSprite(ctx, sx, sy, s, opts) {
+    const { palette, facing = -Math.PI * 0.5, waddle = 0, carrying = false, dashing = false, blinking = false, inWater = false, stunned = false, waveHand = false } = opts;
+    const cosF = Math.cos(facing), faceFront = Math.sin(facing) > -0.15;
+    ctx.save(); ctx.translate(sx, sy);
+    if (inWater) { ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(2, s * 0.05); ctx.beginPath(); ctx.ellipse(0, 0, s * 0.55, s * 0.24, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.translate(0, dashing ? 0 : -Math.abs(Math.sin(waddle)) * s * 0.06);
+    ctx.rotate(dashing ? 0 : Math.sin(waddle) * 0.09);
+    if (dashing) ctx.scale(1.22, 0.72);
+    const lw = Math.max(2, s * 0.055); ctx.strokeStyle = '#142c47'; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+    if (!inWater) {
+      const fL = Math.sin(waddle) * s * 0.07; ctx.fillStyle = '#ff9824';
+      ctx.beginPath(); ctx.ellipse(-s * 0.18, -s * 0.03 + fL, s * 0.14, s * 0.08, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(s * 0.18, -s * 0.03 - fL, s * 0.14, s * 0.08, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    const bodyG = ctx.createRadialGradient(-s * 0.14, -s * 0.65, s * 0.08, 0, -s * 0.48, s * 0.58);
+    bodyG.addColorStop(0, '#3e536b'); bodyG.addColorStop(0.55, '#203147'); bodyG.addColorStop(1, '#142133');
+    ctx.fillStyle = bodyG; ctx.beginPath(); ctx.ellipse(0, -s * 0.48, s * 0.44, s * 0.46, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    [-1, 1].forEach(dir => {
+      ctx.save(); ctx.translate(dir * s * 0.39, -s * 0.52);
+      ctx.rotate(dir * (carrying ? -0.85 : (dir === 1 && waveHand ? -1.1 + Math.sin(state.time * 7) * 0.3 : 0.35)));
+      ctx.fillStyle = '#1e3046'; ctx.beginPath(); ctx.ellipse(dir * s * 0.06, s * 0.09, s * 0.11, s * 0.22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    });
+    const faceOffX = cosF * s * 0.15;
+    if (faceFront) {
+      ctx.fillStyle = '#fffdf9'; ctx.beginPath(); ctx.ellipse(faceOffX * 0.65, -s * 0.42, s * 0.32, s * 0.33, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,126,146,0.55)';
+      ctx.beginPath(); ctx.ellipse(faceOffX - s * 0.18, -s * 0.56, s * 0.075, s * 0.045, 0, 0, Math.PI * 2); ctx.ellipse(faceOffX + s * 0.18, -s * 0.56, s * 0.075, s * 0.045, 0, 0, Math.PI * 2); ctx.fill();
+      [-0.14, 0.14].forEach(ex => {
+        const px = faceOffX + ex * s, py = -s * 0.63;
+        if (blinking || stunned) { ctx.strokeStyle = '#142133'; ctx.lineWidth = Math.max(2, s * 0.05); ctx.beginPath(); ctx.arc(px, py + s * 0.01, s * 0.055, Math.PI, Math.PI * 2); ctx.stroke(); }
+        else { ctx.fillStyle = '#121d2b'; ctx.beginPath(); ctx.arc(px, py, s * 0.06, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px - s * 0.02, py - s * 0.02, s * 0.023, 0, Math.PI * 2); ctx.fill(); }
+      });
+      ctx.fillStyle = '#ff981f'; ctx.strokeStyle = '#142c47'; ctx.lineWidth = Math.max(1.5, s * 0.04);
+      ctx.beginPath(); ctx.ellipse(faceOffX, -s * 0.55, s * 0.105, s * 0.062, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = palette.scarf; ctx.strokeStyle = '#142c47'; ctx.lineWidth = lw * 0.85;
+    roundRectPath(ctx, -s * 0.36, -s * 0.45, s * 0.72, s * 0.14, s * 0.07); ctx.fill(); ctx.stroke();
+    const scSide = cosF >= 0 ? -1 : 1;
+    ctx.save(); ctx.translate(scSide * s * 0.24, -s * 0.36); ctx.rotate(scSide * (0.25 + Math.sin(state.time * 6 + waddle) * 0.15));
+    roundRectPath(ctx, -s * 0.07, 0, s * 0.14, s * 0.22, s * 0.05); ctx.fill(); ctx.stroke(); ctx.restore();
+    const hatG = ctx.createRadialGradient(-s * 0.12, -s * 0.94, s * 0.05, 0, -s * 0.82, s * 0.42);
+    hatG.addColorStop(0, palette.hat); hatG.addColorStop(1, palette.hatDark);
+    ctx.fillStyle = hatG; ctx.beginPath(); ctx.arc(0, -s * 0.75, s * 0.36, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = palette.stripe; roundRectPath(ctx, -s * 0.4, -s * 0.81, s * 0.8, s * 0.14, s * 0.07); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -s * 1.13, s * 0.115, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (stunned) {
+      for (let i = 0; i < 3; i++) {
+        const a = state.time * 7 + i * (Math.PI * 2 / 3); ctx.fillStyle = '#ffe254';
+        ctx.beginPath(); ctx.arc(Math.cos(a) * s * 0.38, -s * 1.24 + Math.sin(a) * s * 0.1, s * 0.07, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawFishSprite(ctx, sx, sy, s, fish, flip = 1) {
+    const fs = s * 0.42 * fish.scale, wag = Math.sin(fish.wiggle) * 0.22;
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(flip, 1);
+    ctx.strokeStyle = '#183654'; ctx.lineWidth = Math.max(1.8, fs * 0.09); ctx.lineJoin = 'round';
+    ctx.save(); ctx.translate(-fs * 0.72, 0); ctx.rotate(wag); ctx.fillStyle = fish.fin;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-fs * 0.56, -fs * 0.46); ctx.quadraticCurveTo(-fs * 0.32, 0, -fs * 0.56, fs * 0.46); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = fish.fin; ctx.beginPath(); ctx.moveTo(-fs * 0.2, -fs * 0.42); ctx.quadraticCurveTo(fs * 0.05, -fs * 0.82, fs * 0.34, -fs * 0.36); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const fg = ctx.createLinearGradient(0, -fs * 0.5, 0, fs * 0.5); fg.addColorStop(0, fish.color); fg.addColorStop(0.62, fish.color); fg.addColorStop(1, fish.belly);
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(0, 0, fs * 0.82, fs * 0.48, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (fish.type === 'blue') {
+      ctx.fillStyle = 'rgba(20,62,118,0.35)';
+      for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.ellipse(k * fs * 0.24 - fs * 0.08, -fs * 0.24, fs * 0.08, fs * 0.18, 0.25, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.ellipse(fs * 0.05, -fs * 0.22, fs * 0.42, fs * 0.1, -0.06, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = fish.fin; ctx.beginPath(); ctx.ellipse(-fs * 0.04, fs * 0.18, fs * 0.2, fs * 0.11, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(fs * 0.44, -fs * 0.08, fs * 0.17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#142235'; ctx.beginPath(); ctx.arc(fs * 0.48, -fs * 0.08, fs * 0.09, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(fs * 0.45, -fs * 0.11, fs * 0.035, 0, Math.PI * 2); ctx.fill();
+    if (fish.crown) {
+      ctx.save(); ctx.translate(fs * 0.18, -fs * 0.56); ctx.rotate(0.12); ctx.fillStyle = '#ffd93b';
+      ctx.beginPath(); ctx.moveTo(-fs * 0.28, fs * 0.12); ctx.lineTo(-fs * 0.34, -fs * 0.22); ctx.lineTo(-fs * 0.1, -fs * 0.04); ctx.lineTo(0, -fs * 0.3); ctx.lineTo(fs * 0.1, -fs * 0.04); ctx.lineTo(fs * 0.34, -fs * 0.22); ctx.lineTo(fs * 0.28, fs * 0.12); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawSealSprite(ctx, sx, sy, s, seal) {
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(Math.cos(seal.facing) >= 0 ? 1 : -1, 1);
+    ctx.fillStyle = 'rgba(18,60,96,0.24)'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.58, s * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+    const sq = 1 + Math.sin(seal.wobble) * 0.05; ctx.scale(sq, 2 - sq);
+    ctx.strokeStyle = '#1a324d'; ctx.lineWidth = Math.max(2, s * 0.05);
+    ctx.fillStyle = '#6c859e'; ctx.beginPath(); ctx.ellipse(-s * 0.52, -s * 0.15, s * 0.2, s * 0.11, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const sg = ctx.createRadialGradient(s * 0.1, -s * 0.36, s * 0.06, 0, -s * 0.22, s * 0.62);
+    sg.addColorStop(0, '#a8bfd4'); sg.addColorStop(0.65, '#7e97b0'); sg.addColorStop(1, '#5d7791');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(0, -s * 0.24, s * 0.52, s * 0.28, -0.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(s * 0.34, -s * 0.38, s * 0.24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#dce8f2'; ctx.beginPath(); ctx.ellipse(s * 0.45, -s * 0.32, s * 0.11, s * 0.075, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#182b40'; ctx.beginPath(); ctx.arc(s * 0.49, -s * 0.36, s * 0.042, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(s * 0.37, -s * 0.43, s * 0.045, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(s * 0.36, -s * 0.44, s * 0.017, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6c859e'; ctx.beginPath(); ctx.ellipse(s * 0.12, -s * 0.12, s * 0.15, s * 0.08, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawAimTrajectory(p) {
+    if (!p.aiming || !p.holdingFish) return;
+    const f = p.holdingFish, arc = computeThrowArc(f.x, f.z, p.aimX, p.aimZ, getMaxThrowRange(f));
+    const ship = state.match.mapDef.shipZone, inShip = Math.hypot(arc.targetX - ship.x, arc.targetZ - ship.z) <= ship.r + 0.32;
+    const accent = inShip ? '#3bf59f' : '#ffe047';
+    for (let i = 1; i <= 16; i++) {
+      const t = (i / 16) * arc.flightTime;
+      const pr = cam.project(f.x + arc.vx * t, Math.max(0.05, arc.startY + arc.vy * t - 0.5 * arc.gravity * t * t), f.z + arc.vz * t);
+      ctx.fillStyle = accent; ctx.strokeStyle = '#183654'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, Math.max(3, pr.scale * 0.065), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    const land = cam.project(arc.targetX, 0.05, arc.targetZ), lr = 0.56 * land.scale;
+    ctx.save(); ctx.translate(land.x, land.y);
+    ctx.fillStyle = inShip ? 'rgba(59,245,159,0.28)' : 'rgba(255,224,71,0.25)';
+    ctx.beginPath(); ctx.ellipse(0, 0, lr, lr * 0.56, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 0, lr, lr * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
+    if (inShip) {
+      ctx.fillStyle = '#143658'; roundRectPath(ctx, -46, -lr * 0.9 - 14, 92, 22, 10); ctx.fill();
+      ctx.fillStyle = '#73ffb7'; ctx.font = '900 12px "PingFang SC", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('直达装船！', 0, -lr * 0.9 - 3);
+    }
+    ctx.restore();
+  }
+
+  function drawNameplateAndBubble(p, pr) {
+    const s = pr.scale;
+    if (p.role === 'p1' || p.role === 'p2') {
+      const gp = cam.project(p.x, 0.03, p.z);
+      ctx.save(); ctx.strokeStyle = p.role === 'p1' ? '#ffca28' : '#35e8c2'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gp.scale * 0.44, gp.scale * 0.24, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    const headY = pr.y - s * (p.holdingFish ? 1.88 : 1.38);
+    ctx.save();
+    const label = p.role === 'p1' ? `★ ${p.name}` : (p.role === 'p2' ? `2P ${p.name}` : p.name);
+    ctx.font = '800 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(20,44,71,0.72)'; roundRectPath(ctx, pr.x - tw * 0.5 - 8, headY - 10, tw + 16, 20, 10); ctx.fill();
+    ctx.fillStyle = p.role === 'p1' ? '#ffe066' : '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, pr.x, headY);
+    if (p.bubble) {
+      const by = headY - 26; ctx.font = '900 13px "PingFang SC", "Microsoft YaHei", sans-serif';
+      const bw = ctx.measureText(p.bubble).width + 20;
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#183654'; ctx.lineWidth = 2.2;
+      roundRectPath(ctx, pr.x - bw * 0.5, by - 13, bw, 26, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#183654'; ctx.fillText(p.bubble, pr.x, by);
+    }
+    ctx.restore();
+  }
+
+  /* 9. 标题与大厅场景渲染 */
+  function drawHarborDecorSky(w, h) {
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+    sky.addColorStop(0, '#9be0ff'); sky.addColorStop(0.55, '#d6f4ff'); sky.addColorStop(1, '#eefaff');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h * 0.58);
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    [[0.16, 0.16, 48], [0.48, 0.12, 42], [0.76, 0.18, 56]].forEach(([rx, ry, r], idx) => {
+      const cx = w * rx + Math.sin(state.time * 0.25 + idx) * 18, cy = h * ry;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.arc(cx + r * 0.8, cy + 5, r * 0.72, 0, Math.PI * 2); ctx.arc(cx - r * 0.75, cy + 8, r * 0.66, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = '#c2e8fb';
+    ctx.beginPath(); ctx.moveTo(0, h * 0.54); ctx.lineTo(w * 0.14, h * 0.34); ctx.lineTo(w * 0.28, h * 0.48); ctx.lineTo(w * 0.46, h * 0.31); ctx.lineTo(w * 0.66, h * 0.47); ctx.lineTo(w * 0.85, h * 0.33); ctx.lineTo(w, h * 0.5); ctx.lineTo(w, h * 0.6); ctx.lineTo(0, h * 0.6); ctx.closePath(); ctx.fill();
+    const sea = ctx.createLinearGradient(0, h * 0.5, 0, h);
+    sea.addColorStop(0, '#55cdf2'); sea.addColorStop(0.5, '#269ed6'); sea.addColorStop(1, '#167db0');
+    ctx.fillStyle = sea; ctx.fillRect(0, h * 0.5, w, h * 0.5);
+    for (let i = 0; i < 6; i++) {
+      const ix = (i * 0.19 + 0.06) * w + Math.sin(state.time * 0.7 + i) * 10, iy = h * (0.56 + (i % 3) * 0.08), iw = 74 + (i % 2) * 32;
+      ctx.fillStyle = '#8ad3f5'; roundRectPath(ctx, ix - iw * 0.5, iy + 6, iw, 20, 8); ctx.fill();
+      ctx.fillStyle = '#f2fbff'; roundRectPath(ctx, ix - iw * 0.5, iy, iw, 16, 8); ctx.fill();
+    }
+    ctx.save(); ctx.translate(w * 0.51, h * 0.495 + Math.sin(state.time * 2) * 3); ctx.strokeStyle = '#183654'; ctx.lineWidth = 2.5;
+    ctx.fillStyle = '#ef5540'; ctx.beginPath(); ctx.moveTo(-48, 0); ctx.lineTo(48, 0); ctx.lineTo(36, 18); ctx.lineTo(-36, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; roundRectPath(ctx, -22, -26, 44, 26, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#53c7f5'; ctx.fillRect(-14, -20, 28, 12); ctx.restore();
+
+    ctx.save(); ctx.translate(w * 0.86, h * 0.49); ctx.strokeStyle = '#183654'; ctx.lineWidth = 2.8;
+    for (let i = 0; i < 5; i++) {
+      const y0 = -i * 22, w0 = 36 - i * 3.5, w1 = 36 - (i + 1) * 3.5;
+      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#ff5240';
+      ctx.beginPath(); ctx.moveTo(-w0, y0); ctx.lineTo(w0, y0); ctx.lineTo(w1, y0 - 22); ctx.lineTo(-w1, y0 - 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#ffe566'; ctx.fillRect(-16, -132, 32, 22); ctx.strokeRect(-16, -132, 32, 22);
+    ctx.fillStyle = '#ff5240'; ctx.beginPath(); ctx.moveTo(-24, -132); ctx.lineTo(24, -132); ctx.lineTo(0, -158); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    const xStart = w * 0.22, xEnd = w * 0.84;
+    ctx.strokeStyle = '#183654'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(xStart, -4); ctx.quadraticCurveTo((xStart + xEnd) * 0.5, 62, xEnd, -4); ctx.stroke();
+    const flagColors = ['#ff5b45', '#ffd230', '#38d3a8', '#3da9fc', '#ff7fb0'];
+    for (let i = 1; i <= 11; i++) {
+      const t = i / 12, fx = xStart + (xEnd - xStart) * t, fy = (1 - t) * (1 - t) * (-4) + 2 * (1 - t) * t * 62 + t * t * (-4);
+      ctx.fillStyle = flagColors[i % flagColors.length];
+      ctx.beginPath(); ctx.moveTo(fx - 11, fy); ctx.lineTo(fx + 11, fy); ctx.lineTo(fx + Math.sin(state.time * 3 + i) * 2.5, fy + 24); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function renderTitleScene(w, h) {
+    drawHarborDecorSky(w, h);
+    ctx.fillStyle = '#eefaff'; ctx.strokeStyle = '#92d2f0'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(w * 0.68, h * 0.98, w * 0.46, h * 0.25, -0.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const px = w > 720 ? w * 0.69 : w * 0.74, py = h * 0.84, ps = Math.min(w, h) * 0.35;
+    drawPenguinSprite(ctx, px, py, ps, { palette: PALETTES[state.playerColorIdx], facing: Math.PI * 0.5, waddle: state.time * 1.6, blinking: Math.sin(state.time * 1.1) > 0.96 });
+    const heroFish = { ...FISH_TYPES.king, color: '#ff6642', belly: '#ffe8cf', fin: '#ffbe4a', crown: false, scale: 1.18, wiggle: state.time * 5.2 };
+    drawFishSprite(ctx, px - ps * 0.02, py - ps * 0.17 + Math.sin(state.time * 2.5) * 3.5, ps * 0.76, heroFish, -1);
+  }
+
+  function renderLobbyScene(w, h) {
+    drawHarborDecorSky(w, h);
+    ctx.fillStyle = '#effaff'; ctx.strokeStyle = '#8ccdf0'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, h * 0.66); ctx.quadraticCurveTo(w * 0.5, h * 0.61, w, h * 0.66); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const spacing = Math.min(w * 0.2, 224), startX = w * 0.5 - spacing * 1.5, py = h * 0.7, ps = Math.min(w * 0.16, h * 0.23, 148);
+    state.crew.forEach((c, idx) => {
+      const cx = startX + idx * spacing;
+      if (c.role === 'off') {
+        ctx.save(); ctx.strokeStyle = 'rgba(24,54,84,0.25)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.ellipse(cx, py, ps * 0.45, ps * 0.18, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); return;
+      }
+      ctx.fillStyle = 'rgba(18,62,98,0.2)'; ctx.beginPath(); ctx.ellipse(cx, py + 4, ps * 0.44, ps * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+      drawPenguinSprite(ctx, cx, py, ps, {
+        palette: PALETTES[c.role === 'p1' ? state.playerColorIdx : c.colorIdx],
+        facing: Math.PI * 0.5 + Math.sin(state.time * 1.2 + idx) * 0.22,
+        waddle: state.time * 2.2 + idx * 1.3, blinking: Math.sin(state.time * 1.3 + idx * 2.1) > 0.96, waveHand: idx % 2 === 1
+      });
+    });
+  }
+
+  function renderMatchScene(w, h) {
+    const m = state.match; if (!m) return;
+    const isAurora = m.mapDef.theme === 'aurora';
+    drawOceanBackground(w, h, m.mapDef.theme);
+    [...m.platforms].sort((a, b) => a.z - b.z).forEach(pl => {
+      if (pl.kind === 'bridge') drawBridge3D(pl.x, pl.z, pl.w, pl.d);
+      else drawIceBlock3D(pl.x, pl.z, pl.w, pl.d, pl.kind === 'ice' ? 0.42 : 0.48, isAurora, false);
+    });
+    drawShipAndTopDock(m.mapDef);
+    drawBottomDockProps(m.mapDef);
+
+    const drawList = [];
+    for (const s of m.seals) drawList.push({ z: s.z, draw: () => { const pr = cam.project(s.x, 0, s.z); drawSealSprite(ctx, pr.x, pr.y, pr.scale, s); } });
+    for (const f of m.fishes) {
+      if (f.state === 'shipped') continue;
+      drawList.push({
+        z: f.z + (f.state === 'carried' ? 0.08 : 0),
+        draw: () => {
+          const gp = cam.project(f.x, 0.03, f.z), pr = cam.project(f.x, f.y + 0.14 + (f.state === 'idle' ? Math.sin(f.bob) * 0.04 : 0), f.z);
+          const sh = Math.max(0.35, 1 - f.y * 0.18);
+          ctx.fillStyle = 'rgba(15,52,84,0.24)'; ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gp.scale * 0.38 * f.scale * sh, gp.scale * 0.18 * f.scale * sh, 0, 0, Math.PI * 2); ctx.fill();
+          drawFishSprite(ctx, pr.x, pr.y, pr.scale, f, Math.cos(f.rot) >= 0 ? 1 : -1);
+          if (f.state === 'idle') {
+            ctx.save(); ctx.font = '900 12px "PingFang SC", sans-serif';
+            const ty = pr.y - pr.scale * (0.45 * f.scale + 0.15);
+            ctx.fillStyle = f.crown ? '#ffd638' : '#ffffff'; ctx.strokeStyle = '#183654'; ctx.lineWidth = 2;
+            roundRectPath(ctx, pr.x - 16, ty - 10, 32, 20, 9); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#183654'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`+${f.points}`, pr.x, ty + 0.5); ctx.restore();
+          }
+        }
+      });
+    }
+    for (const p of m.penguins) {
+      drawList.push({
+        z: p.z,
+        draw: () => {
+          const gp = cam.project(p.x, 0.03, p.z), pr = cam.project(p.x, p.y, p.z);
+          if (p.waterTimer <= 0) {
+            const sh = Math.max(0.4, 1 - p.y * 0.22);
+            ctx.fillStyle = 'rgba(15,52,84,0.26)'; ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gp.scale * 0.38 * sh, gp.scale * 0.18 * sh, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          drawPenguinSprite(ctx, pr.x, pr.y, pr.scale * 0.92, {
+            palette: p.palette, facing: p.facing, waddle: p.waddle, carrying: !!p.holdingFish,
+            dashing: p.dashTimer > 0, blinking: p.blinkTimer < 0, inWater: p.waterTimer > 0, stunned: p.stunTimer > 0
+          });
+          drawNameplateAndBubble(p, pr);
+        }
+      });
+    }
+    drawList.sort((a, b) => a.z - b.z).forEach(it => it.draw());
+
+    for (const p of m.penguins) if (p.aiming) drawAimTrajectory(p);
+    if (m.windStreaks.length > 0) {
+      ctx.save(); ctx.lineCap = 'round';
+      for (const ws of m.windStreaks) {
+        const p1 = cam.project(ws.x, ws.y, ws.z), p2 = cam.project(ws.x - Math.sign(ws.speed) * ws.len, ws.y, ws.z);
+        ctx.strokeStyle = `rgba(215,248,255,${ws.alpha})`; ctx.lineWidth = Math.max(2, p1.scale * 0.055);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (const pt of m.particles) {
+      const pr = cam.project(pt.x, pt.y, pt.z); ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife)); ctx.translate(pr.x, pr.y); ctx.fillStyle = pt.color;
+      if (pt.confetti) { ctx.rotate(pt.rot); ctx.fillRect(-pt.size * 0.6, -pt.size * 0.35, pt.size * 1.2, pt.size * 0.7); }
+      else { ctx.beginPath(); ctx.arc(0, 0, pt.size, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    for (const ft of m.floatTexts) {
+      const pr = cam.project(ft.x, ft.y, ft.z); ctx.save(); ctx.globalAlpha = Math.min(1, ft.life / ft.maxLife * 1.6);
+      ctx.font = `900 ${ft.size}px "PingFang SC", "Microsoft YaHei", sans-serif`; ctx.textAlign = 'center';
+      ctx.strokeStyle = '#183654'; ctx.lineWidth = 4; ctx.strokeText(ft.text, pr.x, pr.y); ctx.fillStyle = ft.color; ctx.fillText(ft.text, pr.x, pr.y); ctx.restore();
+    }
+  }
+
+  /* 10. UI 与控制接线 */
+  function setScreen(scr) {
+    state.screen = scr;
+    document.getElementById('titleScreen').classList.toggle('hidden', scr !== 'title');
+    document.getElementById('lobbyScreen').classList.toggle('hidden', scr !== 'lobby');
+    document.getElementById('hudScreen').classList.toggle('hidden', scr !== 'playing');
+    if (scr === 'lobby') renderLobbyUI();
+    if (scr !== 'playing') {
+      document.getElementById('windBanner').classList.remove('active', 'warning');
+      document.getElementById('countdownBox').classList.remove('active');
+      document.getElementById('comboToast').classList.remove('show');
+    }
+  }
+
+  function renderLobbyUI() {
+    document.getElementById('lobbyRoomCode').textContent = state.roomCode;
+    document.getElementById('lobbyCountTitle').textContent = `码头集合 ${state.crew.filter(c => c.role !== 'off').length}/4`;
+    const map = MAPS[state.mapIndex];
+    document.getElementById('lobbyMapTag').textContent = map.tag;
+    document.getElementById('lobbyMapName').textContent = map.name;
+    const wrap = document.getElementById('lobbySlots'); wrap.innerHTML = '';
+    state.crew.forEach(c => {
+      const pal = PALETTES[c.role === 'p1' ? state.playerColorIdx : c.colorIdx];
+      const div = document.createElement('div'); div.className = 'slot-ctrl';
+      div.innerHTML = `<div class="slot-name"><span class="color-dot" style="background:${pal.hat}"></span><span>${c.role === 'p1' ? `${state.playerName} (我)` : c.name}</span></div>`;
+      const btn = document.createElement('button');
+      btn.className = 'slot-mode-btn' + (c.role === 'p2' ? ' is-p2' : (c.role === 'off' ? ' is-off' : ''));
+      if (c.role === 'p1') {
+        btn.textContent = '🎨 换帽色 (P1)';
+        btn.onclick = () => { sfx.unlock(); sfx.playClick(); state.playerColorIdx = (state.playerColorIdx + 1) % PALETTES.length; syncProfileUI(); renderLobbyUI(); };
+      } else {
+        btn.textContent = c.role === 'ai' ? '🤖 智能队友 AI' : (c.role === 'p2' ? '🎮 本地 2P 玩家' : '💤 休息中');
+        btn.onclick = () => {
+          sfx.unlock(); sfx.playClick();
+          const hasP2 = state.crew.some(o => o !== c && o.role === 'p2');
+          c.role = c.role === 'ai' ? (hasP2 ? 'off' : 'p2') : (c.role === 'p2' ? 'off' : 'ai');
+          renderLobbyUI();
+        };
+      }
+      div.appendChild(btn); wrap.appendChild(div);
+    });
+  }
+
+  function showCountdownUI() {
+    const m = state.match; if (!m) return;
+    const box = document.getElementById('countdownBox');
+    document.getElementById('cdMapTitle').textContent = m.mapDef.name;
+    document.getElementById('cdMapSub').textContent = m.mapDef.tip;
+    const numEl = document.getElementById('cdNum');
+    if (m.countdown > 0) { numEl.textContent = String(Math.min(3, Math.max(1, Math.ceil(m.countdown)))); box.classList.add('active'); }
+    else if (m.goBanner > 0) { numEl.textContent = '出发！'; box.classList.add('active'); }
+    else box.classList.remove('active');
+  }
+
+  function formatTime(sec) { const s = Math.max(0, Math.ceil(sec)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
+
+  function updateHud() {
+    const m = state.match; if (!m) return;
+    document.getElementById('hudScore').textContent = `${m.score} / ${m.goal}`;
+    const tEl = document.getElementById('hudTimer'); tEl.textContent = formatTime(m.timeLeft); tEl.classList.toggle('urgent', m.timeLeft <= 20 && !m.ended);
+    document.getElementById('hudRoomTag').textContent = `⚓ ${state.roomCode}`;
+    const p1 = m.penguins.find(p => p.role === 'p1');
+    if (p1) {
+      document.getElementById('dashFill').style.width = `${Math.max(0, Math.min(100, (1 - p1.dashCd / 2.4) * 100))}%`;
+      const prompt = document.getElementById('statusPrompt');
+      if (p1.aiming) prompt.textContent = '🎯 松开左键/F 抛鱼 · 右键取消';
+      else if (p1.holdingFish) {
+        if (p1.holdingFish.carriers.length >= 2) prompt.textContent = '🤝 合抬加速中！抗横风 · 按住左键或 F 合力抛鱼';
+        else if (p1.holdingFish.heavy && m.penguins.length > 1) prompt.textContent = '👑 金鱼王好重！按 Q 喊队友合抬，或按住左键瞄准抛鱼';
+        else prompt.textContent = `🐟 已抱起 ${p1.holdingFish.name}（+${p1.holdingFish.points}）· 送到船圈或按住左键抛鱼`;
+      } else {
+        const near = m.fishes.find(f => f.state !== 'shipped' && Math.hypot(f.x - p1.x, f.z - p1.z) < 1.65);
+        prompt.textContent = near ? (near.carriers.length === 1 && near.heavy ? '🤝 按 E 一起合抬金鱼王！' : `按 E 抱起 ${near.name}（+${near.points} 分）`) : '走到鱼旁边，按 E 抱鱼 · 空格跳浮冰';
+      }
+    }
+  }
+
+  function showResultModal(victory) {
+    const m = state.match, ratio = m.score / Math.max(1, m.goal);
+    const stars = victory ? (m.timeLeft >= 60 ? 3 : (m.timeLeft >= 25 ? 2 : 1)) : (ratio >= 0.7 ? 1 : 0);
+    document.getElementById('resultHeading').textContent = victory ? '🎉 满载启航！' : '⏰ 时间到啦！';
+    document.getElementById('resultStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    document.getElementById('resultSubtitle').textContent = victory ? (stars === 3 ? '黄金渔港搬鱼王！配合天衣无缝！' : '顺利完成装船任务，海风都在为你们鼓掌！') : `本次装船 ${m.score} / ${m.goal} 分，再试一次肯定能过！`;
+    document.getElementById('resScore').textContent = `${m.score} / ${m.goal}`;
+    document.getElementById('resTimeLeft').textContent = formatTime(m.timeLeft);
+    document.getElementById('resBestStreak').textContent = `×${Math.max(1, m.bestStreak)}`;
+    const list = document.getElementById('resCrewList'); list.innerHTML = '';
+    m.penguins.forEach(p => {
+      const row = document.createElement('div'); row.className = 'crew-row';
+      row.innerHTML = `<span style="display:flex;align-items:center;gap:8px;"><span class="color-dot" style="background:${p.palette.hat}"></span><span>${p.name}${p.role === 'p1' ? ' (你)' : (p.role === 'p2' ? ' (2P)' : ' (AI)')}</span></span><span style="color:#0e6299;">装船 ${p.stats.shipped} 条（+${p.stats.points}分）· 落水 ${p.stats.splashes} 次</span>`;
+      list.appendChild(row);
+    });
+    document.getElementById('btnResNext').style.display = state.mapIndex < MAPS.length - 1 ? 'inline-flex' : 'none';
+    openModal('modalResult');
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function syncProfileUI() {
+    document.getElementById('profileNameText').textContent = state.playerName;
+    document.getElementById('profileColorDot').style.background = PALETTES[state.playerColorIdx].hat;
+    state.crew[0].name = state.playerName; state.crew[0].colorIdx = state.playerColorIdx;
+  }
+  function buildProfileSwatches() {
+    const row = document.getElementById('profileSwatches'); row.innerHTML = '';
+    PALETTES.forEach((pal, idx) => {
+      const s = document.createElement('div'); s.className = 'swatch' + (idx === state.playerColorIdx ? ' selected' : '');
+      s.style.background = pal.hat; s.title = pal.name;
+      s.onclick = () => { sfx.playClick(); state.playerColorIdx = idx; buildProfileSwatches(); };
+      row.appendChild(s);
+    });
+  }
+
+  function triggerDash(p) {
+    if (!p || !state.match || !state.match.started || p.waterTimer > 0 || p.stunTimer > 0 || p.dashCd > 0) return;
+    if (p.holdingFish) { emitBubble(p, '抱着鱼滑不动！', 1.1); return; }
+    p.dashTimer = 0.28; p.dashCd = 2.4; sfx.playDash();
+    spawnParticles(p.x, 0.12, p.z, 10, { color: '#dff7ff', speed: 2.5, up: 1.8, size: 4, life: 0.38 });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    sfx.unlock();
+    if (e.code === 'Escape' && state.screen === 'playing' && state.match && !state.match.ended) { togglePause(); return; }
+    const first = !state.keys.has(e.code); state.keys.add(e.code);
+    if (state.screen !== 'playing' || state.paused || !state.match || !state.match.started) return;
+    const p1 = state.match.penguins.find(p => p.role === 'p1'), p2 = state.match.penguins.find(p => p.role === 'p2');
+    if (first && p1) {
+      if (e.code === 'Space') { e.preventDefault(); p1.jumpBuf = 0.14; }
+      else if (e.code === 'KeyE') tryGrabOrCatch(p1);
+      else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerDash(p1);
+      else if (e.code === 'KeyQ') triggerShout(p1);
+      else if (e.code === 'KeyF' && p1.holdingFish) p1.aiming = true;
+    }
+    if (first && p2) {
+      if (e.code === 'Enter') { e.preventDefault(); p2.jumpBuf = 0.14; }
+      else if (e.code === 'KeyK') tryGrabOrCatch(p2);
+      else if (e.code === 'KeyL' && p2.holdingFish) p2.aiming = true;
+      else if (e.code === 'Slash' || e.code === 'KeyM') triggerDash(p2);
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    state.keys.delete(e.code);
+    if (state.screen !== 'playing' || !state.match || !state.match.started) return;
+    const p1 = state.match.penguins.find(p => p.role === 'p1'), p2 = state.match.penguins.find(p => p.role === 'p2');
+    if (e.code === 'KeyF' && p1 && p1.aiming && !state.mouse.down) throwCarriedFish(p1, p1.aimX, p1.aimZ);
+    if (e.code === 'KeyL' && p2 && p2.aiming) throwCarriedFish(p2, p2.aimX, p2.aimZ);
+  });
+  canvas.addEventListener('mousemove', (e) => {
+    const r = canvas.getBoundingClientRect(); state.mouse.x = e.clientX - r.left; state.mouse.y = e.clientY - r.top;
+    const g = cam.screenToGround(state.mouse.x, state.mouse.y, 0); state.mouse.worldX = g.x; state.mouse.worldZ = g.z;
+  });
+  canvas.addEventListener('mousedown', (e) => {
+    sfx.unlock();
+    if (state.screen !== 'playing' || state.paused || !state.match || !state.match.started) return;
+    const p1 = state.match.penguins.find(p => p.role === 'p1'); if (!p1) return;
+    const r = canvas.getBoundingClientRect(), g = cam.screenToGround(e.clientX - r.left, e.clientY - r.top, 0);
+    state.mouse.worldX = g.x; state.mouse.worldZ = g.z;
+    if (e.button === 0) { state.mouse.down = true; if (p1.holdingFish) { p1.aiming = true; p1.aimX = g.x; p1.aimZ = g.z; } }
+    else if (e.button === 2) { state.mouse.down = false; p1.aiming = false; }
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0 && state.mouse.down) {
+      state.mouse.down = false;
+      if (state.screen === 'playing' && !state.paused && state.match && state.match.started) {
+        const p1 = state.match.penguins.find(p => p.role === 'p1');
+        if (p1 && p1.aiming && p1.holdingFish) throwCarriedFish(p1, state.mouse.worldX, state.mouse.worldZ);
+      }
+    }
+  });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  function togglePause() {
+    if (!state.match || state.match.ended) return;
+    state.paused = !state.paused;
+    if (state.paused) {
+      document.getElementById('pauseMapSummary').textContent = `当前海域：${state.match.mapDef.name} · 进度 ${state.match.score}/${state.match.goal}`;
+      openModal('modalPause');
+    } else closeModal('modalPause');
+  }
+
+  document.getElementById('btnAudio').onclick = () => { const on = sfx.toggle(); document.getElementById('btnAudio').textContent = on ? '🔊' : '🔇'; if (on) sfx.playClick(); };
+  document.getElementById('btnFullscreen').onclick = () => { sfx.unlock(); sfx.playClick(); if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.().catch(() => {}); };
+  document.getElementById('btnCreateRoom').onclick = () => { sfx.unlock(); sfx.playClick(); state.roomCode = genRoomCode(); state.crew[1].role = 'ai'; state.crew[2].role = 'ai'; state.crew[3].role = 'ai'; setScreen('lobby'); };
+  document.getElementById('btnJoinRoom').onclick = () => { sfx.unlock(); sfx.playClick(); document.getElementById('inputRoomCode').value = ''; openModal('modalJoin'); };
+  document.getElementById('btnConfirmJoin2P').onclick = () => {
+    sfx.unlock(); sfx.playClick();
+    state.roomCode = document.getElementById('inputRoomCode').value.trim().toUpperCase() || genRoomCode();
+    state.crew[1].role = 'p2'; state.crew[2].role = 'ai'; state.crew[3].role = 'ai';
+    closeModal('modalJoin'); setScreen('lobby'); showToast('已开启本地双人同屏（P1: WASD · P2: 方向键+K/L）+ 2名智能队友！');
+  };
+  document.getElementById('btnSolo').onclick = () => { sfx.unlock(); sfx.playClick(); state.crew[1].role = 'off'; state.crew[2].role = 'off'; state.crew[3].role = 'off'; startMatch(); };
+  document.getElementById('btnOpenGuide').onclick = () => { sfx.unlock(); sfx.playClick(); openModal('modalGuide'); };
+  document.getElementById('btnEditProfile').onclick = () => { sfx.unlock(); sfx.playClick(); document.getElementById('inputNick').value = state.playerName; buildProfileSwatches(); openModal('modalProfile'); };
+  document.getElementById('btnSaveProfile').onclick = () => { sfx.playClick(); const v = document.getElementById('inputNick').value.trim(); if (v) state.playerName = v.slice(0, 8); syncProfileUI(); closeModal('modalProfile'); showToast(`装扮已保存：${state.playerName}`); };
+  document.getElementById('btnLobbyBack').onclick = () => { sfx.playClick(); sfx.mode = 'title'; setScreen('title'); };
+  document.getElementById('btnCopyRoom').onclick = () => { sfx.playClick(); navigator.clipboard?.writeText(state.roomCode).catch(() => {}); showToast(`已复制房间号 ${state.roomCode}（支持切换本地 2P 或 AI 队友开黑）`); };
+  document.getElementById('btnMapPrev').onclick = () => { sfx.playClick(); state.mapIndex = (state.mapIndex + MAPS.length - 1) % MAPS.length; renderLobbyUI(); };
+  document.getElementById('btnMapNext').onclick = () => { sfx.playClick(); state.mapIndex = (state.mapIndex + 1) % MAPS.length; renderLobbyUI(); };
+  document.getElementById('btnStartVoyage').onclick = () => { sfx.unlock(); sfx.playClick(); startMatch(); };
+  document.getElementById('btnPause').onclick = () => { sfx.playClick(); togglePause(); };
+  document.getElementById('dashWidget').onclick = () => { if (state.match && state.match.started) triggerDash(state.match.penguins.find(p => p.role === 'p1')); };
+  document.getElementById('btnResume').onclick = () => { sfx.playClick(); togglePause(); };
+  document.getElementById('btnRestart').onclick = () => { sfx.playClick(); closeModal('modalPause'); startMatch(); };
+  document.getElementById('btnBackLobby').onclick = () => { sfx.playClick(); closeModal('modalPause'); state.match = null; sfx.mode = 'title'; setScreen('lobby'); };
+  document.getElementById('btnResLobby').onclick = () => { sfx.playClick(); closeModal('modalResult'); state.match = null; sfx.mode = 'title'; setScreen('lobby'); };
+  document.getElementById('btnResReplay').onclick = () => { sfx.playClick(); closeModal('modalResult'); startMatch(); };
+  document.getElementById('btnResNext').onclick = () => { sfx.playClick(); closeModal('modalResult'); state.mapIndex = (state.mapIndex + 1) % MAPS.length; startMatch(); };
+  document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => { sfx.playClick(); closeModal(btn.getAttribute('data-close')); }));
+
+  /* 11. 响应式画布与主循环 */
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); cam.resize(w, h);
+  }
+  window.addEventListener('resize', resizeCanvas); resizeCanvas(); syncProfileUI();
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000)); lastTs = ts;
+    state.time += dt; cam.update(dt);
+    const w = window.innerWidth, h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+    if (state.screen === 'title') renderTitleScene(w, h);
+    else if (state.screen === 'lobby') renderLobbyScene(w, h);
+    else if (state.screen === 'playing') { updateMatch(dt); renderMatchScene(w, h); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
