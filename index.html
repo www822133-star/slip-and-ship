@@ -157,10 +157,21 @@
       background: rgba(255, 255, 255, 0.94); border: 3px solid #183654; border-radius: 18px;
       padding: 7px 15px; box-shadow: 0 4px 0 #183654; font-weight: 900;
     }
-    .score-num { font-size: 22px; font-variant-numeric: tabular-nums; color: #143658; }
+    .score-num { font-size: 22px; font-variant-numeric: tabular-nums; color: #143658; display: inline-block; transition: transform 0.16s cubic-bezier(.22,1.4,.36,1); }
+    .score-num.pop { transform: scale(1.28); color: #e84b2c; }
     .score-label { font-size: 11px; color: #4f6c88; display: block; line-height: 1; margin-bottom: 2px; }
+    .score-prog { width: 92px; height: 7px; border-radius: 999px; background: #d7ebf9; border: 1.8px solid #183654; overflow: hidden; margin-top: 3px; }
+    .score-prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffb929, #ff5d3a); transition: width 0.25s cubic-bezier(.22,1,.36,1); }
     .timer-num { font-size: 22px; font-variant-numeric: tabular-nums; color: #143658; }
     .timer-num.urgent { color: #e63946; animation: pulseScale 0.6s infinite alternate; }
+    .streak-pill {
+      display: none; align-items: center; gap: 5px;
+      background: linear-gradient(180deg, #ff8d3b 0%, #ef4626 100%); color: #ffffff;
+      border: 3px solid #183654; border-radius: 999px; padding: 6px 14px;
+      font-size: 14px; font-weight: 900; box-shadow: 0 4px 0 #183654;
+      animation: popIn 0.2s cubic-bezier(.22,1.35,.36,1);
+    }
+    .streak-pill.show { display: inline-flex; }
     @keyframes pulseScale { from { transform: scale(1); } to { transform: scale(1.1); } }
 
     .hud-right-group { display: flex; align-items: center; gap: 10px; pointer-events: auto; margin-right: 108px; }
@@ -230,6 +241,42 @@
     }
     .dash-bar { width: 58px; height: 10px; border-radius: 999px; background: #d7e8f6; border: 2px solid #183654; overflow: hidden; }
     .dash-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #35d3ff, #1ca1e8); transition: width 0.06s linear; }
+
+    /* 触屏虚拟手柄（默认隐藏，仅触屏操作时自动启用，桌面零干扰） */
+    .touch-controls {
+      position: absolute; inset: auto 16px 64px 16px;
+      display: none; align-items: flex-end; justify-content: space-between;
+      pointer-events: none; z-index: 28;
+    }
+    #app.touch-active .touch-controls { display: flex; }
+    #app.touch-active .controls-bar { display: none; }
+    .touch-pad {
+      width: 116px; height: 116px; border-radius: 50%;
+      background: rgba(18, 46, 76, 0.42); border: 3px solid rgba(255, 255, 255, 0.58);
+      position: relative; pointer-events: auto; touch-action: none;
+    }
+    .touch-knob {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92); border: 3px solid #183654;
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      box-shadow: 0 3px 0 #183654; pointer-events: none;
+    }
+    .touch-btns { display: grid; grid-template-columns: repeat(2, 56px); gap: 10px; pointer-events: auto; }
+    .t-btn {
+      width: 56px; height: 56px; border-radius: 50%; border: 3px solid #183654;
+      background: rgba(255, 255, 255, 0.92); color: #183654; font-weight: 900; font-size: 14px;
+      box-shadow: 0 4px 0 #183654; touch-action: none; cursor: pointer;
+    }
+    .t-btn.t-yellow { background: linear-gradient(180deg, #ffe26a, #ffb71a); }
+    .t-btn.t-cyan   { background: linear-gradient(180deg, #7beeff, #2ebae8); }
+    .t-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #183654; }
+
+    /* WebGL2 降级提示 */
+    .webgl-fallback {
+      position: absolute; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center;
+      background: linear-gradient(180deg, #7ed3fc 0%, #1d80be 100%); padding: 24px;
+    }
+    .webgl-fallback.show { display: flex; }
 
     /* 弹窗 */
     .modal-backdrop {
@@ -367,12 +414,17 @@
       <div class="hud-left-group">
         <div class="hud-pill">
           <span style="font-size:26px;">🐟</span>
-          <div><span class="score-label">已装船</span><span id="hudScore" class="score-num">0 / 15</span></div>
+          <div>
+            <span class="score-label">已装船</span>
+            <span id="hudScore" class="score-num">0 / 15</span>
+            <div class="score-prog"><div id="hudScoreBar" class="score-prog-fill"></div></div>
+          </div>
         </div>
         <div class="hud-pill">
           <span style="font-size:22px;">⏱️</span>
           <span id="hudTimer" class="timer-num">02:30</span>
         </div>
+        <div id="hudStreak" class="streak-pill">🔥 连运 ×2</div>
       </div>
       <div class="hud-right-group">
         <div id="hudRoomTag" class="hud-room-tag">⚓ LWQRZ</div>
@@ -394,6 +446,16 @@
     <div id="comboToast" class="combo-toast">装船 +2 分 · 连运 2 条 +3 秒！</div>
     <div id="statusPrompt" class="status-prompt">走到鱼旁边，按 E 抱鱼</div>
 
+    <div class="touch-controls">
+      <div id="touchPad" class="touch-pad"><div id="touchKnob" class="touch-knob"></div></div>
+      <div class="touch-btns">
+        <button id="tBtnGrab" class="t-btn t-cyan">抱鱼</button>
+        <button id="tBtnThrow" class="t-btn t-yellow">抛鱼</button>
+        <button id="tBtnShout" class="t-btn">呼喊</button>
+        <button id="tBtnJump" class="t-btn t-yellow">跳跃</button>
+      </div>
+    </div>
+
     <div class="hud-bottom">
       <div id="controlsBar" class="controls-bar">
         <span><span class="kbd">WASD</span>移动</span>
@@ -406,6 +468,14 @@
         <span>🛷 滑行</span><span class="kbd" style="margin:0">Shift</span>
         <div class="dash-bar"><div id="dashFill" class="dash-fill"></div></div>
       </div>
+    </div>
+  </div>
+
+  <!-- WebGL2 兼容提示 -->
+  <div id="webglFallback" class="webgl-fallback">
+    <div class="modal-card" style="max-width:440px;text-align:center;">
+      <h3 class="modal-title" style="justify-content:center;">🐧 需要 WebGL2 支持</h3>
+      <p style="font-size:14px;line-height:1.65;color:#355675;margin:0 0 12px;">当前浏览器暂未开启 WebGL2 硬件/软件渲染，请使用最新版 Chrome / Edge / Safari / Firefox 打开本页面体验真 3D 画面。</p>
     </div>
   </div>
 
@@ -1651,12 +1721,14 @@
       x, y, z, facing, palette,
       waddle = 0, carrying = false, dashing = false,
       blinking = false, stunned = false, waveHand = false,
-      scale = 1.0, holdingFrontFish = null
+      scale = 1.0, holdingFrontFish = null, squash = 0
     } = opts;
     const g = r.geo;
+    const sy = Math.max(0.72, Math.min(1.32, 1.0 + squash));
+    const sxz = 1.0 / Math.sqrt(sy);
     r.push();
     r.translate(x, y, z);
-    r.scale(scale, scale, scale);
+    r.scale(scale * sxz, scale * sy, scale * sxz);
     r.rotY(Math.PI * 0.5 - facing);
 
     if (dashing) {
@@ -1757,17 +1829,24 @@
     r.drawMesh(g.sphereLow, '#e8760e', { gloss: 0.5, rim: 0.3, castShadow: false });
     r.pop();
 
-    // 9. 饱满清晰的 3D 绕颈粗毛线围巾 + 胸前飘带
+    // 9. 饱满清晰的 3D 绕颈粗毛线围巾 + 胸前飘带（封面抱鱼时略外扬避开鱼背鳍）
     r.push();
     r.translate(0, 0.635, 0.02);
     r.scale(0.365, 0.32, 0.365);
     r.drawMesh(g.torusThick, palette.scarf, { color2: palette.stripe, gloss: 0.18, matType: 1, rim: 0.5, castShadow: false });
     r.pop();
     r.push();
-    r.translate(0.22, 0.47, 0.375);
-    r.rotZ(-0.22 + Math.sin(state.time * 5 + waddle) * 0.12);
-    r.rotX(0.12);
-    r.scale(0.115, 0.25, 0.065);
+    if (holdingFrontFish) {
+      r.translate(0.28, 0.54, 0.32);
+      r.rotZ(-0.46 + Math.sin(state.time * 4.5 + waddle) * 0.10);
+      r.rotX(0.08);
+      r.scale(0.11, 0.22, 0.06);
+    } else {
+      r.translate(0.22, 0.47, 0.375);
+      r.rotZ(-0.22 + Math.sin(state.time * 5 + waddle) * 0.12);
+      r.rotX(0.12);
+      r.scale(0.115, 0.25, 0.065);
+    }
     r.drawMesh(g.rbox, palette.scarf, { color2: palette.stripe, gloss: 0.18, matType: 1, rim: 0.45, castShadow: false });
     r.pop();
 
@@ -1984,7 +2063,7 @@
     }
   }
 
-  function buildFishingBoat3D(r, x, y, z, scale = 1.0, rotY = 0, isAurora = false, celebrate = 0) {
+  function buildFishingBoat3D(r, x, y, z, scale = 1.0, rotY = 0, isAurora = false, celebrate = 0, cargoList = null) {
     const g = r.geo;
     const bob = Math.sin(state.time * 2.3 + x) * 0.055 + (celebrate > 0 ? Math.sin(celebrate * 24) * 0.16 : 0);
     const roll = Math.sin(state.time * 1.7 + z) * 0.035;
@@ -2028,6 +2107,32 @@
     // 清晰外挂在白色船舷上的红白救生圈
     r.push(); r.translate(0.45, 0.45, 0.78); r.rotX(Math.PI * 0.5); r.scale(0.20, 0.20, 0.20);
     r.drawMesh(g.torusThick, '#ff4d38', { color2: '#ffffff', gloss: 0.45, matType: 5, castShadow: false }); r.pop();
+
+    // 装船后甲板实时堆叠的 3D 渔获鱼堆（满载感拉满！）
+    if (cargoList && cargoList.length > 0) {
+      const slots = [
+        [0.68, 0.54, 0.24, 0.35, 0.28], [0.72, 0.54, -0.22, -0.45, 0.22],
+        [1.10, 0.58, 0.16, 0.75, 0.34], [1.10, 0.58, -0.16, -0.85, 0.30],
+        [0.82, 0.72, 0.06, 0.15, 0.42], [-1.05, 0.54, 0.18, 2.65, 0.24],
+        [-1.08, 0.54, -0.18, -2.6, 0.24], [0.96, 0.76, -0.04, -0.3, 0.48]
+      ];
+      const count = Math.min(slots.length, cargoList.length);
+      for (let i = 0; i < count; i++) {
+        const cfg = FISH_TYPES[cargoList[i]] || FISH_TYPES.red;
+        const [fx, fy, fz, ry, rz] = slots[i];
+        const cs = 0.32 * cfg.scale;
+        r.push();
+        r.translate(fx, fy, fz);
+        r.rotY(ry); r.rotZ(rz + Math.sin(state.time * 4 + i * 1.7) * 0.08);
+        r.scale(cs, cs, cs);
+        r.drawMesh(g.fishBody, cfg.color, { color2: cfg.belly, gloss: 0.72, matType: 4, rim: 0.55, castShadow: false });
+        r.push(); r.translate(-0.62, 0, 0); r.scale(0.26, 0.18, 0.06); r.drawMesh(g.sphereLow, cfg.fin, { gloss: 0.5, castShadow: false }); r.pop();
+        if (cfg.crown) {
+          r.push(); r.translate(0.12, 0.34, 0); r.drawMesh(g.crown, '#ffd336', { gloss: 0.9, emissive: 0.18, castShadow: false }); r.pop();
+        }
+        r.pop();
+      }
+    }
     r.pop();
   }
 
@@ -2193,7 +2298,7 @@
    * 5. 音效引擎（纯 WebAudio 合成）
    * ============================================================================ */
   class SoundEngine {
-    constructor() { this.ctx = null; this.enabled = true; this.bgmTimer = null; this.bgmStep = 0; this.mode = 'title'; }
+    constructor() { this.ctx = null; this.enabled = true; this.bgmTimer = null; this.bgmStep = 0; this.mode = 'title'; this.theme = 'day'; }
     unlock() {
       if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -2222,6 +2327,7 @@
     playJump() { this.tone(300, 0.14, 'sine', 0.14, 620); }
     playDash() { this.noise(0.16, 0.09, 1400); this.tone(420, 0.14, 'triangle', 0.08, 220); }
     playGrab() { this.tone(420, 0.09, 'sine', 0.13, 680); this.tone(680, 0.08, 'triangle', 0.1, 880, 0.04); }
+    playAssist() { this.tone(587.33, 0.09, 'sine', 0.12); this.tone(880, 0.14, 'triangle', 0.12, null, 0.06); }
     playThrow() { this.tone(340, 0.15, 'triangle', 0.12, 820); }
     playSplash() { this.noise(0.32, 0.15, 620); this.tone(240, 0.22, 'sine', 0.12, 85); }
     playSealBonk() { this.tone(210, 0.18, 'sawtooth', 0.11, 95); this.tone(460, 0.11, 'triangle', 0.09, 260, 0.03); }
@@ -2240,13 +2346,18 @@
     playWindGust() { this.noise(0.55, 0.06, 520); }
     startBgm() {
       if (this.bgmTimer || !this.enabled) return;
-      const melody = [523.25, 659.25, 783.99, 659.25, 880, 783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 783.99, 659.25, 0, 587.33, 0];
-      const bass = [261.63, 0, 196, 0, 220, 0, 196, 0, 174.61, 0, 196, 0, 261.63, 0, 196, 0];
+      const dayMel = [523.25, 659.25, 783.99, 659.25, 880, 783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 783.99, 659.25, 0, 587.33, 0];
+      const dayBass = [261.63, 0, 196, 0, 220, 0, 196, 0, 174.61, 0, 196, 0, 261.63, 0, 196, 0];
+      // 极夜海域专属空灵八音盒极光旋律
+      const aurMel = [659.25, 0, 783.99, 987.77, 1174.66, 0, 987.77, 783.99, 880, 0, 783.99, 659.25, 587.33, 659.25, 783.99, 0];
+      const aurBass = [220, 0, 0, 261.63, 293.66, 0, 0, 246.94, 196, 0, 0, 220, 174.61, 0, 196, 0];
       this.bgmTimer = setInterval(() => {
         if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
-        const idx = this.bgmStep % melody.length, vs = this.mode === 'playing' ? 0.04 : 0.026;
-        if (melody[idx]) this.tone(melody[idx], 0.18, 'triangle', vs);
-        if (bass[idx]) this.tone(bass[idx], 0.22, 'sine', vs * 0.85);
+        const isAur = this.theme === 'aurora';
+        const mel = isAur ? aurMel : dayMel, bas = isAur ? aurBass : dayBass;
+        const idx = this.bgmStep % mel.length, vs = this.mode === 'playing' ? 0.038 : 0.025;
+        if (mel[idx]) this.tone(mel[idx], isAur ? 0.28 : 0.18, isAur ? 'sine' : 'triangle', vs);
+        if (bas[idx]) this.tone(bas[idx], 0.24, 'sine', vs * 0.82);
         this.bgmStep++;
       }, 220);
     }
@@ -2278,7 +2389,7 @@
       id: 'harbor', tag: '01 新手渔港', name: '浮冰渔港', tip: '从浮冰上跳过去，避开打滑的海豹',
       theme: 'day', duration: 150, goalSolo: 6, goalCoop: 15, wind: false,
       shipZone: { x: 0, z: 1.35, r: 1.25 }, spawnPoints: [-2.6, -0.85, 0.85, 2.6],
-      fishSlots: [{ x: -3.2, z: 9.75, type: 'red' }, { x: -1.1, z: 9.75, type: 'blue' }, { x: 1.15, z: 9.75, type: 'king' }, { x: 3.2, z: 9.75, type: 'pink' }],
+      fishSlots: [{ x: -3.2, z: 9.55, type: 'red' }, { x: -1.1, z: 9.55, type: 'blue' }, { x: 1.15, z: 9.55, type: 'king' }, { x: 3.2, z: 9.55, type: 'pink' }],
       platforms: [
         { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.4, d: 2.4, ampX: 0, speed: 0, phase: 0 },
         { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 9.2, d: 2.4, ampX: 0, speed: 0, phase: 0 },
@@ -2295,7 +2406,7 @@
       id: 'springboard', tag: '02 潮流跳板', name: '跳板湾', tip: '看准浮冰靠岸的时机，木桥上容易刹车',
       theme: 'day', duration: 165, goalSolo: 7, goalCoop: 16, wind: false,
       shipZone: { x: 0, z: 1.35, r: 1.25 }, spawnPoints: [-2.4, -0.8, 0.8, 2.4],
-      fishSlots: [{ x: -3.1, z: 9.75, type: 'red' }, { x: -1.0, z: 9.75, type: 'blue' }, { x: 1.1, z: 9.75, type: 'king' }, { x: 3.1, z: 9.75, type: 'pink' }],
+      fishSlots: [{ x: -3.1, z: 9.55, type: 'red' }, { x: -1.0, z: 9.55, type: 'blue' }, { x: 1.1, z: 9.55, type: 'king' }, { x: 3.1, z: 9.55, type: 'pink' }],
       platforms: [
         { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.2, d: 2.35, ampX: 0, speed: 0, phase: 0 },
         { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 8.8, d: 2.4, ampX: 0, speed: 0, phase: 0 },
@@ -2311,7 +2422,7 @@
       id: 'aurora', tag: '03 极夜风暴', name: '极光海峡', tip: '留心横风，结伴抬鱼更抗风',
       theme: 'aurora', duration: 180, goalSolo: 8, goalCoop: 18, wind: true,
       shipZone: { x: 0, z: 1.35, r: 1.25 }, spawnPoints: [-2.5, -0.85, 0.85, 2.5],
-      fishSlots: [{ x: -3.2, z: 9.75, type: 'red' }, { x: -1.05, z: 9.75, type: 'blue' }, { x: 1.15, z: 9.75, type: 'king' }, { x: 3.2, z: 9.75, type: 'pink' }],
+      fishSlots: [{ x: -3.2, z: 9.55, type: 'red' }, { x: -1.05, z: 9.55, type: 'blue' }, { x: 1.15, z: 9.55, type: 'king' }, { x: 3.2, z: 9.55, type: 'pink' }],
       platforms: [
         { id: 'top', kind: 'dock_top', x: 0, z: 1.35, w: 7.4, d: 2.4, ampX: 0, speed: 0, phase: 0 },
         { id: 'bot', kind: 'dock_bot', x: 0, z: 10.15, w: 9.2, d: 2.4, ampX: 0, speed: 0, phase: 0 },
@@ -2330,18 +2441,31 @@
   const uiCanvas = document.getElementById('uiCanvas');
   const uiCtx = uiCanvas.getContext('2d');
   const inputCatcher = document.getElementById('inputCatcher');
-  const renderer = new Renderer3D(glCanvas);
+  let renderer;
+  try {
+    renderer = new Renderer3D(glCanvas);
+  } catch (err) {
+    console.error(err);
+    document.getElementById('webglFallback').classList.add('show');
+    return;
+  }
 
+  const STORAGE_KEY = 'slip_and_ship_v2_save';
   const state = {
     screen: 'title', paused: false, time: 0, roomCode: 'LWQRZ', mapIndex: 0,
-    playerName: '团团', playerColorIdx: 0,
+    playerName: '团团', playerColorIdx: 0, heroPoke: 0, bestStars: {},
     crew: [
       { slot: 0, name: '团团', role: 'p1', colorIdx: 0 },
       { slot: 1, name: '汽水', role: 'ai', colorIdx: 1 },
       { slot: 2, name: '乌梅', role: 'ai', colorIdx: 2 },
       { slot: 3, name: '海盐', role: 'ai', colorIdx: 3 }
     ],
-    match: null, keys: new Set(), mouse: { x: 0, y: 0, worldX: 0, worldZ: 5, down: false }, toastTimer: null,
+    match: null, keys: new Set(), mouse: { x: 0, y: 0, worldX: 0, worldZ: 5, down: false },
+    touchVec: { x: 0, y: 0 }, toastTimer: null,
+    snowflakes: Array.from({ length: 34 }, () => ({
+      x: Math.random(), y: Math.random(), r: 1.6 + Math.random() * 2.4,
+      vy: 0.045 + Math.random() * 0.055, drift: Math.random() * 6.28, alpha: 0.35 + Math.random() * 0.45
+    })),
     whales: [{ side: -1, x: -7.6, z: 7.2, phase: 0.2, speed: 0.22 }, { side: 1, x: 7.8, z: 3.1, phase: 2.7, speed: 0.19 }],
     buoys: [
       { x: -6.4, z: 2.4, p: 0.3 }, { x: -6.8, z: 5.7, p: 1.5 }, { x: -6.4, z: 9.0, p: 2.9 },
@@ -2352,6 +2476,25 @@
       { x: -8.6, z: 9.8, w: 2.3, d: 1.8, kind: 'ice' }, { x: 8.5, z: 9.6, w: 2.5, d: 1.7, kind: 'ice' }
     ]
   };
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (typeof d.playerName === 'string' && d.playerName.trim()) state.playerName = d.playerName.trim().slice(0, 8);
+      if (Number.isInteger(d.playerColorIdx) && d.playerColorIdx >= 0 && d.playerColorIdx < PALETTES.length) state.playerColorIdx = d.playerColorIdx;
+      if (d.bestStars && typeof d.bestStars === 'object') state.bestStars = d.bestStars;
+    } catch (_) {}
+  }
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        playerName: state.playerName, playerColorIdx: state.playerColorIdx, bestStars: state.bestStars
+      }));
+    } catch (_) {}
+  }
+  loadProgress();
 
   function genRoomCode() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -2377,9 +2520,9 @@
       return {
         id: idx, slot: c.slot, name: c.role === 'p1' ? state.playerName : c.name,
         isMe: c.role === 'p1', role: c.role, palette: PALETTES[c.role === 'p1' ? state.playerColorIdx : c.colorIdx],
-        x: spX, y: 0, z: 9.95, vx: 0, vy: 0, vz: 0, facing: -Math.PI * 0.5,
-        grounded: true, coyote: 0, jumpBuf: 0, onPlatform: null,
-        dashTimer: 0, dashCd: 0, stunTimer: 0, waterTimer: 0, safeX: spX, safeZ: 9.95,
+        x: spX, y: 0, z: 10.45, vx: 0, vy: 0, vz: 0, facing: -Math.PI * 0.5,
+        grounded: true, coyote: 0, jumpBuf: 0, onPlatform: null, squash: 0,
+        dashTimer: 0, dashCd: 0, stunTimer: 0, waterTimer: 0, safeX: spX, safeZ: 10.45,
         holdingFish: null, aiming: false, aimX: 0, aimZ: 2.0,
         waddle: idx * 1.4, blinkTimer: 1.5 + Math.random() * 2.5, bubble: null, bubbleTimer: 0,
         stats: { shipped: 0, points: 0, assists: 0, splashes: 0 },
@@ -2408,14 +2551,14 @@
 
     state.match = {
       mapDef, platforms, penguins, fishes, fishSlots, spawnFishAtSlot, seals,
-      particles: [], floatTexts: [], windStreaks: [],
+      particles: [], floatTexts: [], windStreaks: [], shippedCargo: [],
       score: 0, goal: isSolo ? mapDef.goalSolo : mapDef.goalCoop, timeLeft: mapDef.duration,
       countdown: 3.1, goBanner: 0, started: false, ended: false,
       streak: 0, bestStreak: 0, lastScoreAt: -99, shipCelebrate: 0,
       wind: { state: 'calm', timer: 9.5, dir: 1, strength: 0 }
     };
 
-    state.paused = false; setScreen('playing'); sfx.mode = 'playing';
+    state.paused = false; setScreen('playing'); sfx.mode = 'playing'; sfx.theme = mapDef.theme;
     updateControlsBar(); updateHud(); showCountdownUI();
   }
 
@@ -2489,12 +2632,14 @@
     const wasMidAir = best.state === 'thrown' && best.y > 0.25;
     best.carriers.push(p); best.state = 'carried'; best.aimedAtShip = false; best.vx = 0; best.vy = 0; best.vz = 0;
     if (!best.lastOwnerIds.includes(p.id)) best.lastOwnerIds.push(p.id);
-    p.holdingFish = best; sfx.playGrab();
+    p.holdingFish = best; p.squash = 0.18; sfx.playGrab();
     spawnParticles(best.x, 1.0, best.z, 8, { color: '#fff3a1', speed: 2.2, up: 2.4, size: 0.12, life: 0.4 });
     if (best.carriers.length === 2) {
+      sfx.playAssist();
       emitBubble(p, '一起抬！', 1.6); emitBubble(best.carriers[0], '合抬加速！', 1.6);
       addFloatText(best.x, 2.0, best.z, '🤝 双人合抬！抗风加速', '#7affd1', 15);
     } else if (wasMidAir) {
+      sfx.playAssist();
       emitBubble(p, '接住啦！', 1.3); addFloatText(p.x, 1.9, p.z, '✨ 完美接鱼！', '#6ef3ff', 15);
     } else if (best.heavy && m.penguins.length > 1 && p.role !== 'ai') {
       emitBubble(p, '好重！搭把手！', 1.7);
@@ -2572,6 +2717,10 @@
     let bonusSec = 0;
     if (m.streak >= 2) { bonusSec = 3; m.timeLeft = Math.min(m.mapDef.duration + 30, m.timeLeft + bonusSec); }
     m.score += fish.points; m.shipCelebrate = 0.85;
+    m.shippedCargo.push(fish.type);
+    if (m.shippedCargo.length > 12) m.shippedCargo.shift();
+    const scoreEl = document.getElementById('hudScore');
+    if (scoreEl) { scoreEl.classList.remove('pop'); void scoreEl.offsetWidth; scoreEl.classList.add('pop'); clearTimeout(m._popTimer); m._popTimer = setTimeout(() => scoreEl.classList.remove('pop'), 240); }
     const contributors = fish.lastOwnerIds.length > 0 ? fish.lastOwnerIds : [0];
     const mainId = contributors[contributors.length - 1];
     const mainP = m.penguins.find(p => p.id === mainId);
@@ -2579,7 +2728,7 @@
     contributors.forEach(cid => { if (cid !== mainId) { const h = m.penguins.find(p => p.id === cid); if (h) h.stats.assists += 1; } });
     sfx.playScore(m.streak); renderer.shake(0.18, 0.16);
     spawnParticles(m.mapDef.shipZone.x, 0.7, m.mapDef.shipZone.z, 26, { confetti: true, speed: 4.8, up: 6.2, size: 0.16, life: 1.05, gravity: 11 });
-    addFloatText(m.mapDef.shipZone.x, 2.0, m.mapDef.shipZone.z, `装船 +${fish.points} 分` + (bonusSec ? ` · +${bonusSec}秒` : ''), fish.crown ? '#ffd83b' : '#73ffb7', fish.crown ? 22 : 18);
+    addFloatText(m.mapDef.shipZone.x, 2.68, m.mapDef.shipZone.z, `装船 +${fish.points} 分` + (bonusSec ? ` · +${bonusSec}秒` : ''), fish.crown ? '#ffd83b' : '#73ffb7', fish.crown ? 22 : 18);
     const toast = document.getElementById('comboToast');
     toast.textContent = m.streak >= 2 ? `🎉 ${fish.name}装船 +${fish.points} 分 · 连运 ${m.streak} 条 +${bonusSec} 秒！` : `🐟 ${fish.name}装船成功 +${fish.points} 分！`;
     toast.classList.add('show');
@@ -2604,9 +2753,15 @@
     if (p.holdingFish && p.holdingFish.carriers.length === 2) {
       const partner = p.holdingFish.carriers.find(c => c !== p);
       if (partner && partner.role !== 'ai') {
-        const dx = partner.x - p.x, dz = partner.z - p.z, dist = Math.hypot(dx, dz);
-        let ix = 0, iz = 0; if (dist > 0.72) { ix = dx / dist; iz = dz / dist; }
-        if (!partner.grounded && p.grounded && ai.jumpCd <= 0) { p.jumpBuf = 0.12; ai.jumpCd = 0.5; }
+        // 丝滑融合玩家行进方向与伴随站位，跨缝同步起跳不掉鱼
+        const sideOff = p.x >= partner.x ? 0.62 : -0.62;
+        const tx = partner.x + sideOff + partner.vx * 0.18;
+        const tz = partner.z + partner.vz * 0.18;
+        const dx = tx - p.x, dz = tz - p.z, dist = Math.hypot(dx, dz);
+        let ix = partner.vx * 0.22 + (dist > 0.18 ? (dx / dist) * Math.min(1, dist * 1.4) : 0);
+        let iz = partner.vz * 0.22 + (dist > 0.18 ? (dz / dist) * Math.min(1, dist * 1.4) : 0);
+        const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
+        if (!partner.grounded && p.grounded && ai.jumpCd <= 0) { p.jumpBuf = 0.14; ai.jumpCd = 0.42; }
         return { ix, iz };
       }
     }
@@ -2750,6 +2905,7 @@
     }
 
     const gravity = 22;
+    const shipZone = m.mapDef.shipZone;
     for (const p of m.penguins) {
       if (p.bubbleTimer > 0) { p.bubbleTimer -= dt; if (p.bubbleTimer <= 0) p.bubble = null; }
       p.blinkTimer -= dt; if (p.blinkTimer < -0.14) p.blinkTimer = 2.0 + Math.random() * 2.8;
@@ -2757,11 +2913,12 @@
       if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
       if (p.stunTimer > 0) p.stunTimer = Math.max(0, p.stunTimer - dt);
       if (p.jumpBuf > 0) p.jumpBuf = Math.max(0, p.jumpBuf - dt);
+      p.squash *= Math.max(0, 1 - 12 * dt);
 
       if (p.waterTimer > 0) {
         p.waterTimer -= dt; p.y = -0.65 + Math.sin(state.time * 12) * 0.08;
         if (p.waterTimer <= 0) {
-          p.x = p.safeX; p.z = p.safeZ; p.y = 1.4; p.vx = 0; p.vy = 2.0; p.vz = 0; p.grounded = false;
+          p.x = p.safeX; p.z = p.safeZ; p.y = 1.4; p.vx = 0; p.vy = 2.0; p.vz = 0; p.grounded = false; p.squash = 0.2;
           spawnParticles(p.x, 0.2, p.z, 10, { color: '#d8f4ff', speed: 2.0, up: 2.6, size: 0.12, life: 0.45 });
         }
         continue;
@@ -2772,12 +2929,10 @@
         if (p.role === 'p1') {
           if (state.keys.has('KeyA')) ix -= 1; if (state.keys.has('KeyD')) ix += 1;
           if (state.keys.has('KeyW')) iz -= 1; if (state.keys.has('KeyS')) iz += 1;
-          if (p.aiming && !state.mouse.down) { const mr = getMaxThrowRange(p.holdingFish); p.aimX = p.x + Math.cos(p.facing) * mr * 0.85; p.aimZ = p.z + Math.sin(p.facing) * mr * 0.85; }
-          else if (p.aiming && state.mouse.down) { p.aimX = state.mouse.worldX; p.aimZ = state.mouse.worldZ; p.facing = Math.atan2(p.aimZ - p.z, p.aimX - p.x); }
+          if (Math.hypot(state.touchVec.x, state.touchVec.y) > 0.08) { ix += state.touchVec.x; iz += state.touchVec.y; }
         } else if (p.role === 'p2') {
           if (state.keys.has('ArrowLeft')) ix -= 1; if (state.keys.has('ArrowRight')) ix += 1;
           if (state.keys.has('ArrowUp')) iz -= 1; if (state.keys.has('ArrowDown')) iz += 1;
-          if (p.aiming) { const mr = getMaxThrowRange(p.holdingFish); p.aimX = p.x + Math.cos(p.facing) * mr * 0.88; p.aimZ = p.z + Math.sin(p.facing) * mr * 0.88; }
         } else if (p.role === 'ai') { const inp = updateAI(p, dt); ix = inp.ix; iz = inp.iz; }
       }
 
@@ -2790,16 +2945,37 @@
       if (p.aiming) speedMult *= 0.42;
       if (p.dashTimer > 0) speedMult = 1.72;
 
+      const mouseAimLocked = (p.role === 'p1' && p.aiming && state.mouse.down);
       const accel = p.grounded ? (onIce ? 5.6 : 16.5) : 4.2, drag = p.grounded ? (onIce ? 2.6 : 12.5) : 0.8;
       if (ilen > 0.05) {
         p.vx += (ix * baseSpeed * speedMult - p.vx) * Math.min(1, accel * dt);
         p.vz += (iz * baseSpeed * speedMult - p.vz) * Math.min(1, accel * dt);
-        if (!p.aiming) {
+        // 键盘瞄准（P1按F / P2按L）允许用方向键灵活转向，仅鼠标左键拖拽时锁定朝向鼠标
+        if (!mouseAimLocked) {
           let diff = Math.atan2(iz, ix) - p.facing;
           while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
           p.facing += diff * Math.min(1, 14 * dt);
         }
       } else { p.vx *= Math.max(0, 1 - drag * dt); p.vz *= Math.max(0, 1 - drag * dt); }
+
+      // 实时更新瞄准落点（键盘抛鱼对准船圈时带柔和磁吸辅助！）
+      if (p.aiming && p.holdingFish) {
+        if (mouseAimLocked) {
+          p.aimX = state.mouse.worldX; p.aimZ = state.mouse.worldZ;
+          p.facing = Math.atan2(p.aimZ - p.z, p.aimX - p.x);
+        } else if (p.role !== 'ai') {
+          const mr = getMaxThrowRange(p.holdingFish);
+          const toShipD = Math.hypot(shipZone.x - p.x, shipZone.z - p.z);
+          let angDiff = Math.atan2(shipZone.z - p.z, shipZone.x - p.x) - p.facing;
+          while (angDiff > Math.PI) angDiff -= Math.PI * 2; while (angDiff < -Math.PI) angDiff += Math.PI * 2;
+          if (toShipD <= mr + 0.35 && Math.abs(angDiff) < 0.42) {
+            p.aimX = shipZone.x; p.aimZ = shipZone.z;
+          } else {
+            p.aimX = p.x + Math.cos(p.facing) * mr * 0.86;
+            p.aimZ = p.z + Math.sin(p.facing) * mr * 0.86;
+          }
+        }
+      }
 
       if (m.wind.strength > 0.05) {
         let wr = 1.0;
@@ -2815,7 +2991,7 @@
       if (p.grounded) p.coyote = 0.14; else p.coyote = Math.max(0, p.coyote - dt);
       if (p.jumpBuf > 0 && p.coyote > 0) {
         p.vy = (p.holdingFish && p.holdingFish.heavy && p.holdingFish.carriers.length === 1) ? 7.4 : 8.4;
-        p.grounded = false; p.coyote = 0; p.jumpBuf = 0; sfx.playJump();
+        p.grounded = false; p.coyote = 0; p.jumpBuf = 0; p.squash = 0.24; sfx.playJump();
         spawnParticles(p.x, 0.08, p.z, 5, { color: '#ffffff', speed: 1.5, up: 1.2, size: 0.1, life: 0.3 });
       }
       if (p.grounded && p.onPlatform) p.x += p.onPlatform.vx * dt;
@@ -2826,7 +3002,7 @@
       const plat = findPlatformAt(p.x, p.z, 0.19);
       if (p.y <= 0) {
         if (plat) {
-          if (!p.grounded && p.vy < -2) spawnParticles(p.x, 0.05, p.z, 5, { color: '#e6f7ff', speed: 1.6, up: 1.1, size: 0.09, life: 0.28 });
+          if (!p.grounded && p.vy < -2) { p.squash = -0.22; spawnParticles(p.x, 0.05, p.z, 5, { color: '#e6f7ff', speed: 1.6, up: 1.1, size: 0.09, life: 0.28 }); }
           p.y = 0; p.vy = 0; p.grounded = true; p.onPlatform = plat;
           if (plat.kind !== 'ice') { p.safeX = Math.max(plat.x - plat.w * 0.36, Math.min(plat.x + plat.w * 0.36, p.x)); p.safeZ = plat.z; }
         } else {
@@ -2848,7 +3024,7 @@
           const d = Math.hypot(p.x - s.x, p.z - s.z);
           if (d < 0.85) {
             const nx = (p.x - s.x) / Math.max(0.05, d), nz = (p.z - s.z) / Math.max(0.05, d);
-            p.vx = nx * 5.6 + s.vx * 0.6; p.vz = nz * 4.8; p.vy = 4.2; p.y = 0.1; p.grounded = false; p.stunTimer = 0.55;
+            p.vx = nx * 5.6 + s.vx * 0.6; p.vz = nz * 4.8; p.vy = 4.2; p.y = 0.1; p.grounded = false; p.stunTimer = 0.55; p.squash = -0.24;
             sfx.playSealBonk(); renderer.shake(0.16, 0.16); emitBubble(p, '哎呀好滑！', 1.3);
             spawnParticles(p.x, 0.8, p.z, 10, { color: '#ffea6e', speed: 3.2, up: 3.0, size: 0.13, life: 0.45 });
             if (p.holdingFish) releaseFishFromPenguin(p, { vx: nx * 3.0, vy: 5.0, vz: nz * 3.0 });
@@ -2880,7 +3056,8 @@
           const c0 = f.carriers[0], c1 = f.carriers[1];
           f.x = (c0.x + c1.x) * 0.5; f.z = (c0.z + c1.z) * 0.5; f.y = Math.max(c0.y, c1.y) + 1.86;
           f.rot = Math.atan2(c1.z - c0.z, c1.x - c0.x);
-          if (Math.hypot(c1.x - c0.x, c1.z - c0.z) > 1.8) releaseFishFromPenguin(c1);
+          const maxSpan = (!c0.grounded || !c1.grounded) ? 2.35 : 1.95;
+          if (Math.hypot(c1.x - c0.x, c1.z - c0.z) > maxSpan) releaseFishFromPenguin(c1);
         }
         if (Math.hypot(f.x - ship.x, f.z - ship.z) <= ship.r + 0.15) shipFish(f);
       } else if (f.state === 'thrown') {
@@ -2946,7 +3123,30 @@
     c.beginPath(); c.moveTo(x + rr, y); c.arcTo(x + w, y, x + w, y + h, rr); c.arcTo(x + w, y + h, x, y + h, rr); c.arcTo(x, y + h, x, y, rr); c.arcTo(x, y, x + w, y, rr); c.closePath();
   }
 
-  function render3DTitle() {
+  function renderSnow2D(dt, windDir = 0, windStrength = 0, isAurora = false) {
+    const w = window.innerWidth, h = window.innerHeight;
+    const c = uiCtx;
+    c.save();
+    for (let i = 0; i < state.snowflakes.length; i++) {
+      const sf = state.snowflakes[i];
+      const vx = (Math.sin(state.time * 0.9 + sf.drift) * 0.018 + windDir * windStrength * 0.42) * dt;
+      const vy = (sf.vy * (1 + windStrength * 0.65)) * dt;
+      sf.x = (sf.x + vx + 1) % 1;
+      sf.y = (sf.y + vy) % 1;
+      const px = sf.x * w, py = sf.y * h;
+      c.fillStyle = isAurora ? `rgba(210, 248, 255, ${sf.alpha})` : `rgba(255, 255, 255, ${sf.alpha * 0.82})`;
+      c.beginPath();
+      if (windStrength > 0.25) {
+        c.ellipse(px, py, sf.r * (1 + windStrength * 1.4), sf.r * 0.72, 0.15 * windDir, 0, Math.PI * 2);
+      } else {
+        c.arc(px, py, sf.r, 0, Math.PI * 2);
+      }
+      c.fill();
+    }
+    c.restore();
+  }
+
+  function render3DTitle(dt = 0.016) {
     renderer.setCamera([-0.3, 2.55, 7.6], [0.2, 1.35, 0.0], 38);
     renderer.beginFrame();
 
@@ -2965,20 +3165,23 @@
     buildIcePlatform3D(renderer, decoPlats[2]);
 
     // 远方 3D 红白小渔船 + 右侧错位 3D 红白条纹灯塔 + 木箱（与主角毛线球彻底拉开构图！）
-    buildFishingBoat3D(renderer, -0.6, -0.25, -4.6, 0.85, 0.35, false, 0);
+    buildFishingBoat3D(renderer, -0.6, -0.25, -4.6, 0.85, 0.35, false, 0, ['red', 'blue', 'king']);
     buildLighthouse3D(renderer, 5.75, -0.15, -4.5, 0.94, false);
     buildCrate3D(renderer, 3.45, 0, 0.1, 0.72, 0.3);
     buildCrate3D(renderer, 3.85, 0, 0.95, 0.56, -0.2);
 
-    // 封面主角超大 3D 手办企鹅（怀抱鲜亮高饱和亮橘扭尾萌鱼！）
-    const heroFish = { ...FISH_TYPES.king, color: '#ff5210', belly: '#fff0d6', fin: '#ffbe18', crown: false, scale: 1.38, wiggle: state.time * 5.0 };
+    // 封面主角超大 3D 手办企鹅（怀抱鲜亮高饱和亮橘扭尾萌鱼，支持点击戳动开心蹦跳！）
+    const pokeT = state.heroPoke;
+    const pokeJump = pokeT > 0 ? Math.sin((pokeT / 0.75) * Math.PI) * 0.42 : 0;
+    const pokeSquash = pokeT > 0 ? Math.sin((pokeT / 0.75) * Math.PI * 2) * 0.16 : 0;
+    const heroFish = { ...FISH_TYPES.king, color: '#ff5210', belly: '#fff0d6', fin: '#ffbe18', crown: false, scale: 1.38, wiggle: state.time * (pokeT > 0 ? 13.0 : 5.0) };
     buildPenguin3D(renderer, {
-      x: 1.65, y: 0, z: 1.35,
-      facing: Math.PI * 0.58 + Math.sin(state.time * 0.9) * 0.14,
+      x: 1.65, y: pokeJump, z: 1.35,
+      facing: Math.PI * 0.58 + Math.sin(state.time * 0.9) * 0.14 + (pokeT > 0 ? Math.sin(pokeT * 18) * 0.25 : 0),
       palette: PALETTES[state.playerColorIdx],
       waddle: state.time * 1.6,
-      blinking: Math.sin(state.time * 1.1) > 0.96,
-      scale: 1.72,
+      blinking: (Math.sin(state.time * 1.1) > 0.96) || (pokeT > 0.25 && pokeT < 0.55),
+      scale: 1.72, squash: pokeSquash,
       holdingFrontFish: heroFish
     });
 
@@ -2991,6 +3194,8 @@
     renderer.flushFrame(0.0, state.time, {
       center: [0, -2], scale: [40, 40], plats: titleFoamPlats, shadowCenter: [1.2, 0, 0.4], shadowRadius: 7.5
     });
+
+    renderSnow2D(dt, 0.2, 0.12, false);
 
     // 标题页上方 3D 感小彩旗装饰（避开顶部按钮）
     const w = renderer.width;
@@ -3008,7 +3213,7 @@
     uiCtx.restore();
   }
 
-  function render3DLobby() {
+  function render3DLobby(dt = 0.016) {
     const isAurora = MAPS[state.mapIndex].theme === 'aurora';
     renderer.setCamera([0, 3.15, 9.2], [0, 0.95, 0.2], 37);
     renderer.beginFrame();
@@ -3016,7 +3221,7 @@
     const dock = { x: 0, z: 0.75, w: 9.8, d: 4.2, kind: 'dock_bot' };
     buildIcePlatform3D(renderer, dock);
     // 远景 3D 渔船、灯塔、冰山、木箱与救生圈
-    buildFishingBoat3D(renderer, -0.35, -0.22, -4.4, 0.92, 0.18, isAurora, 0);
+    buildFishingBoat3D(renderer, -0.35, -0.22, -4.4, 0.92, 0.18, isAurora, 0, ['red', 'blue']);
     buildLighthouse3D(renderer, 5.1, -0.15, -4.8, 0.95, isAurora);
     const lobbyBergs = [[-5.8, -0.1, -9.0, 2.7], [1.6, -0.1, -10.8, 2.9], [6.8, -0.1, -9.2, 2.4]];
     lobbyBergs.forEach(([ix, iy, iz, s]) => {
@@ -3057,9 +3262,10 @@
     renderer.flushFrame(isAurora ? 1.0 : 0.0, state.time, {
       center: [0, -1], scale: [40, 40], plats: lobbyFoamPlats, shadowCenter: [0, 0, 0.6], shadowRadius: 8.5
     });
+    renderSnow2D(dt, isAurora ? 0.35 : 0.15, isAurora ? 0.25 : 0.1, isAurora);
   }
 
-  function render3DMatch() {
+  function render3DMatch(dt = 0.016) {
     const m = state.match; if (!m) return;
     const isAurora = m.mapDef.theme === 'aurora';
     const aspect = renderer.width / Math.max(1, renderer.height);
@@ -3083,7 +3289,7 @@
       else buildIcePlatform3D(renderer, pl);
     }
 
-    // 3. 顶部装船红白立体标靶圆环 + 3D 渔船 + 木箱 + 右后小灯塔
+    // 3. 顶部装船红白立体标靶圆环 + 3D 渔船（带实时装船鱼堆！）+ 木箱 + 右后小灯塔
     const sz = m.mapDef.shipZone;
     const pulse = 1 + Math.sin(state.time * 5.0) * 0.035;
     renderer.push();
@@ -3097,7 +3303,7 @@
     renderer.drawMesh(renderer.geo.torusThin, '#ffffff', { gloss: 0.3, emissive: 0.15, castShadow: false });
     renderer.pop();
 
-    buildFishingBoat3D(renderer, 0, -0.18, -0.55, 1.05, 0, isAurora, m.shipCelebrate);
+    buildFishingBoat3D(renderer, 0, -0.18, -0.55, 1.05, 0, isAurora, m.shipCelebrate, m.shippedCargo);
     buildLighthouse3D(renderer, 5.75, -0.18, -0.55, 0.56, isAurora);
     buildCrate3D(renderer, -2.55, 0, 0.72, 0.62, 0.15);
     buildCrate3D(renderer, 2.55, 0, 0.72, 0.62, -0.2);
@@ -3113,10 +3319,32 @@
     buildDockStall3D(renderer, -4.05, 0, 10.62);
     buildCrate3D(renderer, 4.15, 0, 10.62, 0.62, 0.12);
 
+    // 4b. 玩家可抱鱼脉冲金环 + 单人抬金鱼王合抬呼唤光环
+    const hiPulse = 1 + Math.sin(state.time * 7.0) * 0.06;
+    for (const p of m.penguins) {
+      if ((p.role === 'p1' || p.role === 'p2') && !p.holdingFish && p.waterTimer <= 0) {
+        const near = m.fishes.find(f => f.state !== 'shipped' && (f.carriers.length === 0 || (f.carriers.length === 1 && f.heavy)) && Math.hypot(f.x - p.x, f.z - p.z) < 1.65);
+        if (near) {
+          renderer.push();
+          renderer.translate(near.x, 0.04, near.z);
+          renderer.scale(0.68 * hiPulse, 0.16, 0.68 * hiPulse);
+          renderer.drawMesh(renderer.geo.torusThin, '#ffe44d', { emissive: 0.6, castShadow: false });
+          renderer.pop();
+        }
+      }
+      if (p.holdingFish && p.holdingFish.heavy && p.holdingFish.carriers.length === 1 && m.penguins.length > 1) {
+        renderer.push();
+        renderer.translate(p.x, 0.038, p.z);
+        renderer.scale(0.74 * hiPulse, 0.14, 0.74 * hiPulse);
+        renderer.drawMesh(renderer.geo.torusThin, '#ffd230', { emissive: 0.48, castShadow: false });
+        renderer.pop();
+      }
+    }
+
     // 5. 3D 胖海豹
     for (const s of m.seals) buildSeal3D(renderer, s);
 
-    // 6. 3D 企鹅（含脚底主角识别光环）
+    // 6. 3D 企鹅（含脚底主角识别光环 + 弹性形变）
     for (const p of m.penguins) {
       if (p.role === 'p1' || p.role === 'p2') {
         renderer.push();
@@ -3128,7 +3356,7 @@
       buildPenguin3D(renderer, {
         x: p.x, y: p.y, z: p.z, facing: p.facing, palette: p.palette,
         waddle: p.waddle, carrying: !!p.holdingFish, dashing: p.dashTimer > 0,
-        blinking: p.blinkTimer < 0, stunned: p.stunTimer > 0, scale: 1.0
+        blinking: p.blinkTimer < 0, stunned: p.stunTimer > 0, scale: 1.0, squash: p.squash
       });
     }
 
@@ -3172,12 +3400,15 @@
     });
 
     // ===== 2D 锐利中文信息与瞄准抛物线叠加层 =====
-    renderMatchOverlay2D(m);
+    renderMatchOverlay2D(m, dt);
   }
 
-  function renderMatchOverlay2D(m) {
+  function renderMatchOverlay2D(m, dt = 0.016) {
     const c = uiCtx;
     const ship = m.mapDef.shipZone;
+    const isAurora = m.mapDef.theme === 'aurora';
+    const windStr = m.wind.state === 'warn' ? 0.28 : m.wind.strength;
+    renderSnow2D(dt, m.wind.dir || 1, windStr > 0.05 ? windStr : (isAurora ? 0.16 : 0.08), isAurora);
 
     // 极夜模式：灯塔旋转暖黄扫海探照光束与星光辉晕
     if (m.mapDef.theme === 'aurora') {
@@ -3319,18 +3550,22 @@
     document.getElementById('titleScreen').classList.toggle('hidden', scr !== 'title');
     document.getElementById('lobbyScreen').classList.toggle('hidden', scr !== 'lobby');
     document.getElementById('hudScreen').classList.toggle('hidden', scr !== 'playing');
+    if (scr === 'title') sfx.theme = 'day';
     if (scr === 'lobby') renderLobbyUI();
     if (scr !== 'playing') {
       document.getElementById('windBanner').classList.remove('active', 'warning');
       document.getElementById('countdownBox').classList.remove('active');
       document.getElementById('comboToast').classList.remove('show');
+      document.getElementById('hudStreak').classList.remove('show');
     }
   }
   function renderLobbyUI() {
     document.getElementById('lobbyRoomCode').textContent = state.roomCode;
     document.getElementById('lobbyCountTitle').textContent = `码头集合 ${state.crew.filter(c => c.role !== 'off').length}/4`;
     const map = MAPS[state.mapIndex];
-    document.getElementById('lobbyMapTag').textContent = map.tag;
+    sfx.theme = map.theme;
+    const best = state.bestStars[map.id] || 0;
+    document.getElementById('lobbyMapTag').textContent = best > 0 ? `${map.tag} · ${'⭐'.repeat(best)}` : map.tag;
     document.getElementById('lobbyMapName').textContent = map.name;
     const wrap = document.getElementById('lobbySlots'); wrap.innerHTML = '';
     state.crew.forEach(c => {
@@ -3341,7 +3576,7 @@
       btn.className = 'slot-mode-btn' + (c.role === 'p2' ? ' is-p2' : (c.role === 'off' ? ' is-off' : ''));
       if (c.role === 'p1') {
         btn.textContent = '🎨 换帽色 (P1)';
-        btn.onclick = () => { sfx.unlock(); sfx.playClick(); state.playerColorIdx = (state.playerColorIdx + 1) % PALETTES.length; syncProfileUI(); renderLobbyUI(); };
+        btn.onclick = () => { sfx.unlock(); sfx.playClick(); state.playerColorIdx = (state.playerColorIdx + 1) % PALETTES.length; syncProfileUI(); saveProgress(); renderLobbyUI(); };
       } else {
         btn.textContent = c.role === 'ai' ? '🤖 智能队友 AI' : (c.role === 'p2' ? '🎮 本地 2P 玩家' : '💤 休息中');
         btn.onclick = () => {
@@ -3368,17 +3603,22 @@
   function updateHud() {
     const m = state.match; if (!m) return;
     document.getElementById('hudScore').textContent = `${m.score} / ${m.goal}`;
+    document.getElementById('hudScoreBar').style.width = `${Math.min(100, (m.score / Math.max(1, m.goal)) * 100)}%`;
     const tEl = document.getElementById('hudTimer'); tEl.textContent = formatTime(m.timeLeft); tEl.classList.toggle('urgent', m.timeLeft <= 20 && !m.ended);
+    const stEl = document.getElementById('hudStreak');
+    const streakActive = m.streak >= 2 && (state.time - m.lastScoreAt) <= 11.5;
+    stEl.classList.toggle('show', streakActive);
+    if (streakActive) stEl.textContent = `🔥 连运 ×${m.streak}`;
     document.getElementById('hudRoomTag').textContent = `⚓ ${state.roomCode}`;
     const p1 = m.penguins.find(p => p.role === 'p1');
     if (p1) {
       document.getElementById('dashFill').style.width = `${Math.max(0, Math.min(100, (1 - p1.dashCd / 2.4) * 100))}%`;
       const prompt = document.getElementById('statusPrompt');
-      if (p1.aiming) prompt.textContent = '🎯 松开左键/F 抛鱼 · 右键取消';
+      if (p1.aiming) prompt.textContent = state.mouse.down ? '🎯 松开左键抛鱼 · 右键取消' : '🎯 WASD 调方向 · 松开 F 抛鱼 · 右键取消';
       else if (p1.holdingFish) {
         if (p1.holdingFish.carriers.length >= 2) prompt.textContent = '🤝 合抬加速中！抗横风 · 按住左键或 F 合力抛鱼';
-        else if (p1.holdingFish.heavy && m.penguins.length > 1) prompt.textContent = '👑 金鱼王好重！按 Q 喊队友合抬，或按住左键瞄准抛鱼';
-        else prompt.textContent = `🐟 已抱起 ${p1.holdingFish.name}（+${p1.holdingFish.points}）· 送到船圈或按住左键抛鱼`;
+        else if (p1.holdingFish.heavy && m.penguins.length > 1) prompt.textContent = '👑 金鱼王好重！按 Q 喊队友合抬，或按住左键/F 抛鱼';
+        else prompt.textContent = `🐟 已抱起 ${p1.holdingFish.name}（+${p1.holdingFish.points}）· 送到船圈或按住左键/F 抛鱼`;
       } else {
         const near = m.fishes.find(f => f.state !== 'shipped' && Math.hypot(f.x - p1.x, f.z - p1.z) < 1.65);
         prompt.textContent = near ? (near.carriers.length === 1 && near.heavy ? '🤝 按 E 一起合抬金鱼王！' : `按 E 抱起 ${near.name}（+${near.points} 分）`) : '走到鱼旁边，按 E 抱鱼 · 空格跳浮冰';
@@ -3388,9 +3628,13 @@
   function showResultModal(victory) {
     const m = state.match, ratio = m.score / Math.max(1, m.goal);
     const stars = victory ? (m.timeLeft >= 60 ? 3 : (m.timeLeft >= 25 ? 2 : 1)) : (ratio >= 0.7 ? 1 : 0);
+    const prevBest = state.bestStars[m.mapDef.id] || 0;
+    const isNewBest = stars > prevBest;
+    if (isNewBest) { state.bestStars[m.mapDef.id] = stars; saveProgress(); }
     document.getElementById('resultHeading').textContent = victory ? '🎉 满载启航！' : '⏰ 时间到啦！';
     document.getElementById('resultStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-    document.getElementById('resultSubtitle').textContent = victory ? (stars === 3 ? '黄金渔港搬鱼王！配合天衣无缝！' : '顺利完成装船任务，海风都在为你们鼓掌！') : `本次装船 ${m.score} / ${m.goal} 分，再试一次肯定能过！`;
+    const baseSub = victory ? (stars === 3 ? '黄金渔港搬鱼王！配合天衣无缝！' : '顺利完成装船任务，海风都在为你们鼓掌！') : `本次装船 ${m.score} / ${m.goal} 分，再试一次肯定能过！`;
+    document.getElementById('resultSubtitle').textContent = isNewBest ? `🏆 刷新本关星级纪录！${baseSub}` : baseSub;
     document.getElementById('resScore').textContent = `${m.score} / ${m.goal}`;
     document.getElementById('resTimeLeft').textContent = formatTime(m.timeLeft);
     document.getElementById('resBestStreak').textContent = `×${Math.max(1, m.bestStreak)}`;
@@ -3415,16 +3659,24 @@
     PALETTES.forEach((pal, idx) => {
       const s = document.createElement('div'); s.className = 'swatch' + (idx === state.playerColorIdx ? ' selected' : '');
       s.style.background = pal.hat; s.title = pal.name;
-      s.onclick = () => { sfx.playClick(); state.playerColorIdx = idx; buildProfileSwatches(); };
+      s.onclick = () => { sfx.playClick(); state.playerColorIdx = idx; state.heroPoke = 0.65; syncProfileUI(); buildProfileSwatches(); };
       row.appendChild(s);
     });
   }
   function triggerDash(p) {
     if (!p || !state.match || !state.match.started || p.waterTimer > 0 || p.stunTimer > 0 || p.dashCd > 0) return;
     if (p.holdingFish) { emitBubble(p, '抱着鱼滑不动！', 1.1); return; }
-    p.dashTimer = 0.28; p.dashCd = 2.4; sfx.playDash();
+    p.dashTimer = 0.28; p.dashCd = 2.4; p.squash = -0.18; sfx.playDash();
     spawnParticles(p.x, 0.14, p.z, 10, { color: '#dff7ff', speed: 2.5, up: 1.8, size: 0.12, life: 0.38 });
   }
+
+  function clearAllInputs() {
+    state.keys.clear(); state.mouse.down = false; state.touchVec.x = 0; state.touchVec.y = 0;
+    const knob = document.getElementById('touchKnob');
+    if (knob) knob.style.transform = 'translate(-50%, -50%)';
+    if (state.match) state.match.penguins.forEach(p => { if (p.role !== 'ai') p.aiming = false; });
+  }
+  window.addEventListener('blur', clearAllInputs);
 
   window.addEventListener('keydown', (e) => {
     if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
@@ -3460,6 +3712,14 @@
   });
   inputCatcher.addEventListener('mousedown', (e) => {
     sfx.unlock();
+    // 封面彩蛋：点击右侧主角 3D 企鹅触发开心蹦跳与咕噜音效
+    if (state.screen === 'title' && e.button === 0) {
+      const r = inputCatcher.getBoundingClientRect();
+      if ((e.clientX - r.left) / Math.max(1, r.width) > 0.45) {
+        state.heroPoke = 0.75; sfx.playShout();
+      }
+      return;
+    }
     if (state.screen !== 'playing' || state.paused || !state.match || !state.match.started) return;
     const p1 = state.match.penguins.find(p => p.role === 'p1'); if (!p1) return;
     const r = inputCatcher.getBoundingClientRect(), g = renderer.screenToGround(e.clientX - r.left, e.clientY - r.top, 0);
@@ -3478,10 +3738,42 @@
   });
   inputCatcher.addEventListener('contextmenu', e => e.preventDefault());
 
+  // 触屏设备自适应虚拟摇杆与动作键（桌面端默认隐藏，首次触摸自动启用）
+  window.addEventListener('touchstart', () => { document.getElementById('app').classList.add('touch-active'); }, { once: true, passive: true });
+  const touchPad = document.getElementById('touchPad'), touchKnob = document.getElementById('touchKnob');
+  let padTouchId = null;
+  function updateTouchPad(touch) {
+    const rect = touchPad.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5, cy = rect.top + rect.height * 0.5;
+    const maxR = rect.width * 0.36;
+    let dx = touch.clientX - cx, dy = touch.clientY - cy;
+    const d = Math.hypot(dx, dy);
+    if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+    touchKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    state.touchVec.x = dx / maxR; state.touchVec.y = dy / maxR;
+  }
+  touchPad.addEventListener('touchstart', (e) => { e.preventDefault(); sfx.unlock(); padTouchId = e.changedTouches[0].identifier; updateTouchPad(e.changedTouches[0]); }, { passive: false });
+  touchPad.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    for (const t of e.changedTouches) { if (t.identifier === padTouchId) updateTouchPad(t); }
+  }, { passive: false });
+  function endTouchPad(e) {
+    for (const t of e.changedTouches) {
+      if (t.identifier === padTouchId) { padTouchId = null; state.touchVec.x = 0; state.touchVec.y = 0; touchKnob.style.transform = 'translate(-50%, -50%)'; }
+    }
+  }
+  touchPad.addEventListener('touchend', endTouchPad); touchPad.addEventListener('touchcancel', endTouchPad);
+  document.getElementById('tBtnJump').addEventListener('touchstart', (e) => { e.preventDefault(); sfx.unlock(); const p1 = state.match?.penguins.find(p => p.role === 'p1'); if (p1) p1.jumpBuf = 0.14; }, { passive: false });
+  document.getElementById('tBtnGrab').addEventListener('touchstart', (e) => { e.preventDefault(); sfx.unlock(); const p1 = state.match?.penguins.find(p => p.role === 'p1'); if (p1) tryGrabOrCatch(p1); }, { passive: false });
+  document.getElementById('tBtnShout').addEventListener('touchstart', (e) => { e.preventDefault(); sfx.unlock(); const p1 = state.match?.penguins.find(p => p.role === 'p1'); if (p1) triggerShout(p1); }, { passive: false });
+  document.getElementById('tBtnThrow').addEventListener('touchstart', (e) => { e.preventDefault(); sfx.unlock(); const p1 = state.match?.penguins.find(p => p.role === 'p1'); if (p1 && p1.holdingFish) p1.aiming = true; }, { passive: false });
+  document.getElementById('tBtnThrow').addEventListener('touchend', (e) => { e.preventDefault(); const p1 = state.match?.penguins.find(p => p.role === 'p1'); if (p1 && p1.aiming && p1.holdingFish) throwCarriedFish(p1, p1.aimX, p1.aimZ); }, { passive: false });
+
   function togglePause() {
     if (!state.match || state.match.ended) return;
     state.paused = !state.paused;
     if (state.paused) {
+      clearAllInputs();
       document.getElementById('pauseMapSummary').textContent = `当前海域：${state.match.mapDef.name} · 进度 ${state.match.score}/${state.match.goal}`;
       openModal('modalPause');
     } else closeModal('modalPause');
@@ -3500,7 +3792,7 @@
   document.getElementById('btnSolo').onclick = () => { sfx.unlock(); sfx.playClick(); state.crew[1].role = 'off'; state.crew[2].role = 'off'; state.crew[3].role = 'off'; startMatch(); };
   document.getElementById('btnOpenGuide').onclick = () => { sfx.unlock(); sfx.playClick(); openModal('modalGuide'); };
   document.getElementById('btnEditProfile').onclick = () => { sfx.unlock(); sfx.playClick(); document.getElementById('inputNick').value = state.playerName; buildProfileSwatches(); openModal('modalProfile'); };
-  document.getElementById('btnSaveProfile').onclick = () => { sfx.playClick(); const v = document.getElementById('inputNick').value.trim(); if (v) state.playerName = v.slice(0, 8); syncProfileUI(); closeModal('modalProfile'); showToast(`装扮已保存：${state.playerName}`); };
+  document.getElementById('btnSaveProfile').onclick = () => { sfx.playClick(); const v = document.getElementById('inputNick').value.trim(); if (v) state.playerName = v.slice(0, 8); syncProfileUI(); saveProgress(); closeModal('modalProfile'); showToast(`装扮已保存：${state.playerName}`); };
   document.getElementById('btnLobbyBack').onclick = () => { sfx.playClick(); sfx.mode = 'title'; setScreen('title'); };
   document.getElementById('btnCopyRoom').onclick = () => { sfx.playClick(); navigator.clipboard?.writeText(state.roomCode).catch(() => {}); showToast(`已复制房间号 ${state.roomCode}（支持切换本地 2P 或 AI 队友开黑）`); };
   document.getElementById('btnMapPrev').onclick = () => { sfx.playClick(); state.mapIndex = (state.mapIndex + MAPS.length - 1) % MAPS.length; renderLobbyUI(); };
@@ -3515,6 +3807,10 @@
   document.getElementById('btnResReplay').onclick = () => { sfx.playClick(); closeModal('modalResult'); startMatch(); };
   document.getElementById('btnResNext').onclick = () => { sfx.playClick(); closeModal('modalResult'); state.mapIndex = (state.mapIndex + 1) % MAPS.length; startMatch(); };
   document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => { sfx.playClick(); closeModal(btn.getAttribute('data-close')); }));
+  ['modalGuide', 'modalProfile', 'modalJoin'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('click', (e) => { if (e.target === el) { sfx.playClick(); closeModal(id); } });
+  });
 
   function handleResize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight;
@@ -3529,9 +3825,10 @@
   function loop(ts) {
     const rawDt = Math.min(0.12, Math.max(0.001, (ts - lastTs) / 1000)); lastTs = ts;
     state.time += rawDt; renderer.updateShake(rawDt);
+    if (state.heroPoke > 0) state.heroPoke = Math.max(0, state.heroPoke - rawDt);
     uiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-    if (state.screen === 'title') render3DTitle();
-    else if (state.screen === 'lobby') render3DLobby();
+    if (state.screen === 'title') render3DTitle(rawDt);
+    else if (state.screen === 'lobby') render3DLobby(rawDt);
     else if (state.screen === 'playing') {
       let rem = rawDt;
       while (rem > 0.0001) {
@@ -3539,7 +3836,7 @@
         updateMatch(step);
         rem -= step;
       }
-      render3DMatch();
+      render3DMatch(rawDt);
     }
     requestAnimationFrame(loop);
   }
